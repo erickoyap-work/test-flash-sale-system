@@ -1,10 +1,10 @@
 const TransactionStatus = {
   NONE: "NONE",
   PENDING: "PENDING",
-  COMPLETED: "COMPLETED",
+  SUCCESS: "SUCCESS",
 }
 
-const FlashSaleStatus = {
+const FlashSaleItemStatus = {
     UPCOMING: "UPCOMING",
     ACTIVE: "ACTIVE",
     EXPIRED: "EXPIRED"
@@ -12,5 +12,5 @@ const FlashSaleStatus = {
 
 export {
     TransactionStatus,
-    FlashSaleStatus
+    FlashSaleItemStatus
 }

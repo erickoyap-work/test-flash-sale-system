@@ -1,9 +1,14 @@
 interface Product {
   id: string;
-  title: string;
   image: string;
+  name: string;
+  description: string;
+  salePrice: number;
   price: number;
-  stock: number;
+  quantity: number;
+  status: FlashSaleItemStatus;
+  timeStart: string; // ISO string
+  timeEnd: string;   // ISO string
 }
 
 interface User {
