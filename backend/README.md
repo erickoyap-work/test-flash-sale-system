@@ -10,6 +10,7 @@ How to build and deploy all microservices:
 2. In "Docker Desktop" settings, enable "Enable Kubernetes".
 3. Install "Kompose" `brew install kompose`
 4. On "backend" root directory, run `bash deploy.sh`
+5. On "backend" root directory, run `proxy-k8s-local.sh`
 
 How to run tests:
 1. Unit test: On `backend` root directory, run `npm run test:unit`
