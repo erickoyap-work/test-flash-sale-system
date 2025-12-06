@@ -1,0 +1,53 @@
+import { CacheRepository } from "../repository";
+import { 
+    FlashSaleItem, 
+    FlashSaleItemPurchaseStatusRequest,
+    FlashSaleItemPurchaseStatusResponse 
+} from "../schema/flash-sale-item";
+import { 
+    PurchaseStatus,
+    FLASH_SALE_ITEM_CACHE_KEY,
+    PURCHASE_STATUS_USER_CACHE_KEY
+} from "../const/flash-sale-item";
+
+class FlashSaleItemService {
+    private _cacheRepository: CacheRepository;
+
+    constructor(context) {
+        this._cacheRepository = context.repositories.cacheRepository;
+    }
+
+    async getPurchaseStatus(itemId: string, userId: string): Promise<PurchaseStatus> {
+        // Logic to get purchase status from cache
+        const cacheKey = 
+            `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
+
+        const purchaseStatus = await this._cacheRepository.get(cacheKey) || false;
+        return purchaseStatus || PurchaseStatus.NONE;
+    }
+
+    async getItem(itemId: string): Promise<FlashSaleItem> {
+        // Logic to get a flash sale item
+        const item = await this._cacheRepository.get(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`) || {} as FlashSaleItem;
+        return item;
+    }
+
+    async getItemAndPurchaseStatus(req: FlashSaleItemPurchaseStatusRequest): Promise<FlashSaleItemPurchaseStatusResponse> {
+        // Logic to get a flash sale item and its purchase status
+
+        const { itemId, userId } = req;
+
+        const [item, purchaseStatus] = await Promise.all([
+            this.getItem(itemId),
+            this.getPurchaseStatus(itemId, userId)
+        ]);
+
+        return {
+            item,
+            userId,
+            purchaseStatus,
+        };
+    }
+}
+
+export default FlashSaleItemService
