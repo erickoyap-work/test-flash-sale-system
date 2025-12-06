@@ -1,4 +1,4 @@
-import { CacheRepository } from "../repository";
+import { CacheRepository } from "../repositories";
 import { 
     FlashSaleItem, 
     FlashSaleItemPurchaseStatusRequest,
@@ -22,13 +22,19 @@ class FlashSaleItemService {
         const cacheKey = 
             `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
 
-        const purchaseStatus = await this._cacheRepository.get(cacheKey) || false;
+        const purchaseStatus = await this._cacheRepository.get(cacheKey);
         return purchaseStatus || PurchaseStatus.NONE;
     }
 
     async getItem(itemId: string): Promise<FlashSaleItem> {
         // Logic to get a flash sale item
-        const item = await this._cacheRepository.get(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`) || {} as FlashSaleItem;
+        let item: FlashSaleItem =
+            JSON.parse(await this._cacheRepository.get(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`));
+
+        if (!item){
+            item = {} as FlashSaleItem;
+        }
+
         return item;
     }
 

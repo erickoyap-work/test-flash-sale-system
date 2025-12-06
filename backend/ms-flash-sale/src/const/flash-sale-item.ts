@@ -7,3 +7,9 @@ export enum PurchaseStatus {
     SUCCESS = "SUCCESS",
     FAILED = "FAILED"
 }
+
+export enum FlashSaleItemStatus {
+    UPCOMING = "UPCOMING",
+    ACTIVE = "ACTIVE",
+    ENDED = "ENDED"
+}

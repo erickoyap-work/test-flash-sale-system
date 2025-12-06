@@ -2,7 +2,7 @@ import config from './config';
 import express from 'express';
 import cors from 'cors';
 import createRoutes from './routes';
-import { createRepositories } from './repository';
+import { createRepositories } from './repositories';
 
 const app: express.Application = express();
 const { PORT } = config;
@@ -26,18 +26,3 @@ const start = async () => {
 }
 
 start();
-
-// TODO:
-/**
- * [DONE] 1. Run redis on Docker
- * [DONE] 2. Test get flash sale items route
- * 3. Setup and load env for ms-flash-sale
- * 4. Setup Docker build for ms-flash-sale
- * 5. Write unit tests for ms-flash-sale
- * 6. Write integration tests for ms-flash-sale
- * 
- * 4. Design DB schema for ms-users and ms-transactions
- * 5. Create ms-users service
- * 6. Create ms-transactions service
- * 7. Integrate FE to BE (without GQL)
- */
