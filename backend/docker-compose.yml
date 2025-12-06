@@ -1,0 +1,39 @@
+services:
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - flash-sale-network
+    restart: always
+
+  ms-flash-sale:
+    build:
+      context: ./ms-flash-sale
+      dockerfile: Dockerfile
+    image: ms-flash-sale:latest
+    pull_policy: always
+    container_name: ms-flash-sale
+    ports:
+      - "3000:3000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PORT=3000
+      - NODE_ENV=production
+    depends_on:
+      - redis
+    networks:
+      - flash-sale-network
+    restart: always
+
+networks:
+  flash-sale-network:
+    driver: bridge
+
+volumes:
+  redis-data:
