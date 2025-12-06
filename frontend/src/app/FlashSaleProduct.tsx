@@ -16,10 +16,7 @@ import Shimmering from "../components/Shimmering";
 
 const FlashSaleProduct = () => {
   const [flashSaleProduct, setFlashSaleProduct] = useState<Product | null>(null);
-  // TODO: set timer loaded from backend, for now set to 10 seconds for testing
-  // TODO: set upcoming timer also from backend
   const [timeLeft, setTimeLeft] = useState(10); // 10 seconds for testing
-  // TODO: set hasPurchased based on user purchase history from backend
   const [purchaseStatus, setPurchaseStatus] = useState<string>(TransactionStatus.NONE);
   const [flashSaleItemStatus, setFlashSaleItemStatus] = useState<string>(FlashSaleItemStatus.UPCOMING);
   const [userId] = useState<number>(999);
@@ -89,10 +86,16 @@ const FlashSaleProduct = () => {
     }
   };
 
-  // TODO: load asset image from DB?
+  const changeButtonText = (status: string) => {
+    const isFlashSaleActive = flashSaleItemStatus === FlashSaleItemStatus.ACTIVE;
 
-  const changeTextByTransactionStatus = (status: string) => {
-    if (flashSaleItemStatus === FlashSaleItemStatus.ACTIVE) {
+    if (flashSaleProduct && isFlashSaleActive) {
+      if (flashSaleProduct.quantity <= 0) {
+        return "Sold Out!";
+      }
+    }
+
+    if (isFlashSaleActive) {
         switch (status) {
             case TransactionStatus.NONE:
                 if (timeLeft <= 0){
@@ -116,7 +119,12 @@ const FlashSaleProduct = () => {
   };
 
   const isDisabled = () => {
-    return timeLeft <= 0 || purchaseStatus !== TransactionStatus.NONE || flashSaleItemStatus !== FlashSaleItemStatus.ACTIVE;
+    const isFlashSaleNotActive = flashSaleItemStatus !== FlashSaleItemStatus.ACTIVE;
+    const isOutOfStock = flashSaleProduct && flashSaleProduct.quantity <= 0;
+    const isPurchasing = purchaseStatus !== TransactionStatus.NONE;
+    const isTimeOut = timeLeft <= 0;
+
+    return isTimeOut || isPurchasing || isFlashSaleNotActive || isOutOfStock;
   }
 
   return (
@@ -185,7 +193,7 @@ const FlashSaleProduct = () => {
                 ) : (
                 <Button 
                   mode={isDisabled() ? "gray" : "brown"} 
-                  text={changeTextByTransactionStatus(purchaseStatus)} 
+                  text={changeButtonText(purchaseStatus)} 
                   onClick={handleBuy} 
                   disabled={isDisabled()} 
                 />
