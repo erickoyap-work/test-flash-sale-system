@@ -27,7 +27,7 @@ How to run tests:
  * [DONE] 4. Setup Docker build for ms-flash-sale + k8s local cluster + test
  * [DONE] 5. Write unit tests for ms-flash-sale
  * [DONE] 6. Initial integration to FE as sample
- * 7. Write integration tests for ms-flash-sale
+ * [DONE] 7. Write integration tests for ms-flash-sale
  * 
  Next:
  * 1. Design DB schema for ms-users and ms-transactions

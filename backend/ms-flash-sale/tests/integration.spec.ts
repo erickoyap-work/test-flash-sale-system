@@ -28,7 +28,7 @@ describe('Flash Sale API Integration Tests', () => {
 
     after(async () => {
         // Cleanup: close Redis connection
-        if (repositories?.cacheRepository.getClient()) {
+        if (repositories?.cacheRepository.getClient().isReady) {
             await repositories.cacheRepository.getClient().quit();
         }
     });
