@@ -1,6 +1,8 @@
 while true; do
     kubectl port-forward service/ms-flash-sale 3000:3000 &
-    kubectl port-forward service/redis 6379:6379
+    kubectl port-forward service/ms-users 3001:3001 &
+    kubectl port-forward service/redis 6379:6379 &
+    kubectl port-forward service/mongodb 27017:27017
     
     trap 'kill $(jobs -p); break' INT
 

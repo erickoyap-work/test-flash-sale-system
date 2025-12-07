@@ -6,6 +6,24 @@ metadata:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
     kompose.version: 1.37.0 (HEAD)
   labels:
+    io.kompose.service: mongodb
+  name: mongodb
+spec:
+  ports:
+    - name: "27017"
+      port: 27017
+      targetPort: 27017
+  selector:
+    io.kompose.service: mongodb
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.version: 1.37.0 (HEAD)
+  labels:
     io.kompose.service: ms-flash-sale
   name: ms-flash-sale
 spec:
@@ -24,6 +42,24 @@ metadata:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
     kompose.version: 1.37.0 (HEAD)
   labels:
+    io.kompose.service: ms-users
+  name: ms-users
+spec:
+  ports:
+    - name: "3001"
+      port: 3001
+      targetPort: 3001
+  selector:
+    io.kompose.service: ms-users
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.version: 1.37.0 (HEAD)
+  labels:
     io.kompose.service: redis
   name: redis
 spec:
@@ -33,6 +69,65 @@ spec:
       targetPort: 6379
   selector:
     io.kompose.service: redis
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.version: 1.37.0 (HEAD)
+  labels:
+    io.kompose.service: mongodb
+  name: mongodb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: mongodb
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.version: 1.37.0 (HEAD)
+      labels:
+        io.kompose.service: mongodb
+    spec:
+      containers:
+        - env:
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              value: password
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: admin
+          image: mongodb/mongodb-community-server:latest
+          name: mongodb
+          ports:
+            - containerPort: 27017
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /data/db
+              name: mongodb-data
+      restartPolicy: Always
+      volumes:
+        - name: mongodb-data
+          persistentVolumeClaim:
+            claimName: mongodb-data
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    io.kompose.service: mongodb-data
+  name: mongodb-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
 
 ---
 apiVersion: apps/v1
@@ -71,6 +166,52 @@ spec:
           name: ms-flash-sale
           ports:
             - containerPort: 3000
+              protocol: TCP
+      restartPolicy: Always
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.version: 1.37.0 (HEAD)
+  labels:
+    io.kompose.service: ms-users
+  name: ms-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: ms-users
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.version: 1.37.0 (HEAD)
+      labels:
+        io.kompose.service: ms-users
+    spec:
+      containers:
+        - env:
+            - name: JWT_EXPIRES_IN
+              value: 15m
+            - name: JWT_REFRESH_EXPIRES_IN
+              value: 1h
+            - name: JWT_REFRESH_SECRET
+              value: flash-sale-refresh-secret-key
+            - name: JWT_SECRET
+              value: flash-sale-secret-key
+            - name: MONGODB_URI
+              value: mongodb://flash-sale-admin:flash-sale-password@mongodb:27017/users
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3001"
+          image: ms-users:latest
+          name: ms-users
+          ports:
+            - containerPort: 3001
               protocol: TCP
       restartPolicy: Always
 
