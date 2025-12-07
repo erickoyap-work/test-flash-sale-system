@@ -231,23 +231,6 @@ describe('Flash Sale API Integration Tests', () => {
     });
 
     describe('Error Handling', () => {
-        // Edge case: Redis timeout
-        it('should handle slow Redis responses', async () => {
-            // This would require mocking or using a Redis proxy
-            // Placeholder for timeout testing
-        });
-
-        // Edge case: partial Redis failures
-        it('should handle partial Redis command failures', async () => {
-            const itemId = 'flash-item-partial';
-            
-            // Set stock
-            await repositories.cacheRepository.set(`stock:${itemId}`, 10);
-            
-            // Simulate a scenario where one Redis operation might fail
-            // This is a placeholder - actual implementation would require mocking
-        });
-
         it('should handle Redis connection errors gracefully', async () => {
             await repositories.cacheRepository.getClient().quit();
 
