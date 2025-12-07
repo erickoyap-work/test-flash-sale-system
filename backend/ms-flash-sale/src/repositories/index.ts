@@ -8,7 +8,7 @@ const createRepositories = async (config) => {
     const cacheRepository = new CacheRepository(redisRepository);
 
     return {
-        cacheRepository,
+        cacheRepository
     };
 }
 

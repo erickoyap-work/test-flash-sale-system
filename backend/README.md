@@ -14,7 +14,9 @@ How to build and deploy all microservices:
 
 How to run tests:
 1. Unit test: On `backend` root directory, run `npm run test:unit`
-2. Integration test: On `backend` root directory, run `npm run test:integration`
+2. Integration test: 
+    a. Make sure redis is ready on "localhost:6379"
+    b. On `backend` root directory, run `npm run test:integration`
 
 
 // TODO:
