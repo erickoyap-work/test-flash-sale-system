@@ -1,22 +1,5 @@
-import { body, validationResult, checkExact } from 'express-validator';
 import { FlashSaleItemService } from '../services';
-
-const validateFlashSaleInput = [
-    body('userId').notEmpty().withMessage('userId is required'),
-    body('itemId').notEmpty().withMessage('itemId is required'),
-    checkExact([], { locations: ['body'] }),
-
-    (req, res, next) => {
-        const errors = validationResult(req);
-        if (!errors.isEmpty()) {
-            return res.status(400).json({ 
-                errorCode: 'BAD_REQUEST',
-                errors: errors.array() 
-            });
-        }
-        next();
-    }
-];
+import { validateFlashSaleInput } from './validators/flash-sale-input';
 
 const createFlashSaleItemRoutes = (context) => {
     const { app } = context;
