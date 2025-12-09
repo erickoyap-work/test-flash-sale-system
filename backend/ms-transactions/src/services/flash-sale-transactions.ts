@@ -89,7 +89,7 @@ export class FlashSaleTransactionService {
             const purchaseStatus = await this._checkUserPurchaseStatus(itemId, userId);
             if (purchaseStatus === PurchaseStatus.SUCCESS) {
                 console.log('User has already purchased this item:', userId, itemId);
-                await this._setTransactionFailedStatus(transactionData, 'User has already purchased this item');
+                await this._setTransactionSuccessStatus(transactionData);
                 return false; // Failed, don't retry
             }
 
@@ -163,12 +163,16 @@ export class FlashSaleTransactionService {
         }
     }
 
+    async getTransactionStatus(itemId: string, userId: string): Promise<PurchaseStatus | null> {
+        return await this._checkUserPurchaseStatus(itemId, userId);
+    }
+
     /**
      * ATOMIC stock deduction using Lua script
      * Returns remaining stock if successful, null if insufficient
      */
     async _deductStockAtomic(itemId: string, qty: number): Promise<number | null> {
-        const cacheKey = `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`;
+        const cacheKey = await this._getFlashSaleItemCacheKey(itemId);
 
         const luaScript = `
             local item = redis.call('GET', KEYS[1])
@@ -203,7 +207,7 @@ export class FlashSaleTransactionService {
      * Restore stock atomically (for rollback)
      */
     async _restoreStockAtomic(itemId: string, qty: number): Promise<void> {
-        const cacheKey = `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`;
+        const cacheKey = this._getFlashSaleItemCacheKey(itemId);
 
         const luaScript = `
             local item = redis.call('GET', KEYS[1])
@@ -228,19 +232,21 @@ export class FlashSaleTransactionService {
     }
 
     async _checkUserPurchaseStatus(itemId: string, userId: string): Promise<PurchaseStatus | null> {
-        const cacheKey = `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
-        const purchaseData = await this._cacheRepository.get(cacheKey);
+        const existingTransaction = await this._dataRepository.findOne({ 
+            itemId, 
+            userId,
+            status: PurchaseStatus.SUCCESS
+        });
 
-        if (purchaseData) {
-            const parsedData = JSON.parse(purchaseData);
-            return parsedData.status;
+        if (existingTransaction) {
+            return PurchaseStatus.SUCCESS;
         }
 
-        return null;
+        return PurchaseStatus.NONE;
     }
 
     async _getFlashSaleItem(itemId: string): Promise<FlashSaleItem> {
-        const cacheKey = `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`;
+        const cacheKey = this._getFlashSaleItemCacheKey(itemId);
         const itemData = await this._cacheRepository.get(cacheKey);
         
         if (!itemData) {
@@ -294,6 +300,24 @@ export class FlashSaleTransactionService {
         }
     }
 
+    async _setTransactionSuccessStatus(transactionData: Transaction): Promise<void> {
+        try {
+            const item = await this._getFlashSaleItem(transactionData.itemId);
+            const expiryInSeconds = await this._getFlashSaleItemTimeLeft(item);
+
+            // Update cache with success status
+            await this._setTransactionCacheStatus({
+                itemId: transactionData.itemId,
+                userId: transactionData.userId,
+                status: PurchaseStatus.SUCCESS,
+                transactionId: transactionData.transactionId,
+                expiryInSeconds
+            });
+        } catch (error) {
+            console.error('Error setting transaction success status:', error);
+        }
+    }
+
     async _setTransactionCacheStatus({
         itemId,
         userId,
@@ -302,7 +326,7 @@ export class FlashSaleTransactionService {
         expiryInSeconds,
         reason
     }: UserTransactionCache & { reason?: string }): Promise<string | {}> {
-        const cacheKey = `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
+        const cacheKey = `${this._getFlashSaleItemCacheKey(itemId)}:${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
         const cacheValue = JSON.stringify({
             status,
             transactionId,
@@ -310,5 +334,9 @@ export class FlashSaleTransactionService {
         });
 
         return await this._cacheRepository.set(cacheKey, cacheValue, expiryInSeconds);
+    }
+
+    _getFlashSaleItemCacheKey(itemId: string): string {
+        return `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`;
     }
 }

@@ -10,6 +10,9 @@ import {
 import { COLLECTION_TRANSACTIONS } from "../const/transactions";
 
 const createMsRepositories = async (config) => {
+    const mongoDbRepository = new MongoDbRepository(config);
+    await mongoDbRepository.connect();
+
     const kafkaRepository = new KafkaRepository(config);
     await kafkaRepository.createProducer();
 
@@ -19,11 +22,14 @@ const createMsRepositories = async (config) => {
     const messageQueueRepository = new MessageQueueRepository(kafkaRepository);
     const cacheRepository = new CacheRepository(redisRepository);
     const authRepository = new AuthRepository({config});
+    const dataRepository = new DataRepository(mongoDbRepository);
+    dataRepository.setCollection(COLLECTION_TRANSACTIONS);
 
     return {
         messageQueueRepository,
         authRepository,
-        cacheRepository
+        cacheRepository,
+        dataRepository
     };
 }
 
