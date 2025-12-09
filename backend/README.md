@@ -1,17 +1,10 @@
-How to Run any microservices (ms) individually:
-1. Install NodeJS latest version
-2. Navigate to "backend" directory
-3. Run `npm i`
-4. Run `npm run build`
-5. Run `npm start`
-
 How to build and deploy all microservices + all dependencies:
-1. Install Docker 
+1. Install Docker Desktop
 2. In "Docker Desktop" settings, enable "Enable Kubernetes".
 3. Install "Kompose" `brew install kompose`
 4. On "backend" root directory, run `bash deploy.sh`
 5. On "backend" root directory, run `bash proxy-k8s-local.sh`
-6. On "backend" root directory, run `bash migrate-db.sh`
+6. On "backend" root directory, run `bash migrate.sh`
 
 How to run tests:
 1. Unit test: 
@@ -29,6 +22,22 @@ How to run tests:
         3. Click "Allow" if Chrome asked to access local data.
         4. View the results.
 
+[OPTIONAL] How to Run any microservices (ms) individually:
+1. Install NodeJS latest version
+2. Navigate to "backend" directory
+3. Run `npm i`
+4. Run `npm run build`
+5. Run `npm start`
+
+URL to access after deployment and run proxy:
+1. ms-flash-sale    -> http://localhost:3000
+2. ms-users         -> http://localhost:3001
+3. ms-transactions  -> http://localhost:3002
+4. Kafka Broker     -> http://localhost:9092
+5. MongoDB          -> http://localhost:27017
+6. Redis            -> http://localhost:6379
+7. FE               -> http://localhost:5173
+
 // TODO:
 /**
  * [DONE] 1. Run redis on Docker
@@ -45,13 +54,24 @@ How to run tests:
  * [DONE] 2. Create ms-users service
  * [DONE] 2a. Spin up mongodb in docker-compose
  * [DONE] 2b. migrate new DB "users" + "transactions" if it does not exist.
- * 3. Design DB schema for ms-transactions
- * 4. Create ms-transactions service
+ * [DONE] 3. Design DB schema for ms-transactions
+ * [CHECK] 4. Create ms-transactions service (including worker-transactions)
+ * [CHECK] 4a. Create worker-transactions
+ * [DONE] 4b. Spin up Kafka in docker-compose
+ * [DONE] 4c. Add deployment ms-transactions & worker-transactions on docker-compose.yml
  * 5. Integrate other BE to FE (without GQL / API Gateway?)
- * 6. Clean up & adjust
+ * 6. Generate new Flash Sale Item (via Postman)
+ * 7. Create unit testing & integrations testing
+ * - ms-users
+ * - ms-transactions
+ * 7. Clean up & adjust
  * - ms-flash-sale: Change /flash-sale-item to header with token + get fixed key for item
- * - ms-flash-sale: Add middleware to validate JWT from header
+ * [DONE] - ms-flash-sale: Add middleware to validate JWT from header
+ * - ms-flash-sale: Add endpoint /set-flash-sale and save to MongoDB
  * - ms-users: Change /token/refresh saved token which saved on mongo to redis
- * 7. Start performance testing (all) + tuning
- * 8. Document all testing output
+ * - ms-transactions: Move update stock redis to ms-flash-sale-worker
+ * - ms-transactions: Refactor error codes
+ * 8. Start performance testing (all) + tuning
+ * 9. Document all testing output
+ * 10. Document all endpoints via Postman
  */

@@ -1,18 +1,6 @@
 #!/bin/bash
 
-# MongoDB connection details
-MONGO_CONTAINER="mongodb"
-MONGO_USER="admin"
-MONGO_PASSWORD="password"
-MONGO_AUTH_DB="admin"
-
-# Database names to create
-DB_USERS="users"
-DB_TRANSACTIONS="transactions"
-
-# App user credentials
-APP_USER="flash-sale-admin"
-APP_PASSWORD="flash-sale-password"
+# source ./_env.sh
 
 echo "Starting MongoDB migration..."
 
@@ -55,6 +43,11 @@ print("✓ Created 'users' database and user");
 // Create transactions database
 use transactions;
 db.createCollection('transactions');
+
+db.transactions.createIndex(
+    { transactionId: 1 }, 
+    { unique: true }
+);
 
 // Create app user for transactions database
 db.createUser({

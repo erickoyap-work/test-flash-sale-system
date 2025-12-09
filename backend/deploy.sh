@@ -1,5 +1,15 @@
+kubectl apply -f cicd/kafka-manifest.yaml
+
 # build the docker images
 docker compose build
+
+# install kompose if not available
+if ! command -v kompose &> /dev/null; then
+    echo "kompose not found, installing..."
+    curl -L https://github.com/kubernetes/kompose/releases/download/v1.31.2/kompose-darwin-amd64 -o kompose
+    chmod +x kompose
+    sudo mv kompose /usr/local/bin/kompose
+fi
 
 # convert from docker compose to kubernetes manifests
 kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
@@ -13,4 +23,6 @@ kubectl apply -f cicd/hpa.yaml
 # there has to be a simple way to force update
 kubectl rollout restart deployment/ms-flash-sale
 kubectl rollout restart deployment/ms-users
+kubectl rollout restart deployment/ms-transactions
+kubectl rollout restart deployment/worker-transactions
 
