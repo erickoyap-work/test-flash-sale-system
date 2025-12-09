@@ -225,9 +225,15 @@ describe('FlashSaleTransactionService', () => {
     });
 
     it('should return false if user already purchased item', async () => {
+      // Mock idempotency check - no existing transaction
       mockDataRepo.findOne
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ status: PurchaseStatus.SUCCESS });
+        .mockResolvedValueOnce(null) // idempotency check passes
+        .mockResolvedValueOnce({ status: PurchaseStatus.SUCCESS }); // user already bought
+      
+      // Mock stock deduction (happens before user check)
+      mockCacheRepo.eval
+        .mockResolvedValueOnce(8)  // deduct stock successfully
+        .mockResolvedValueOnce(10); // restore stock after detecting duplicate
       
       mockCacheRepo.get.mockResolvedValue(JSON.stringify(mockItem));
       mockCacheRepo.set.mockResolvedValue('OK');
@@ -235,7 +241,30 @@ describe('FlashSaleTransactionService', () => {
       const result = await service.processTransactionMessage(mockPayload);
 
       expect(result).toBe(false);
-      expect(mockCacheRepo.eval).not.toHaveBeenCalled();
+      
+      // Stock should be deducted first, then restored
+      expect(mockCacheRepo.eval).toHaveBeenCalledTimes(2);
+      expect(mockCacheRepo.eval).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('deductQty'),
+        1,
+        `${FLASH_SALE_ITEM_CACHE_KEY}item-1`,
+        2
+      );
+      expect(mockCacheRepo.eval).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('restoreQty'),
+        1,
+        `${FLASH_SALE_ITEM_CACHE_KEY}item-1`,
+        2
+      );
+      
+      // Should set FAILED status in cache
+      expect(mockCacheRepo.set).toHaveBeenCalled();
+      const failedCacheCall = mockCacheRepo.set.mock.calls.find(call => 
+        call[1].includes(PurchaseStatus.FAILED)
+      );
+      expect(failedCacheCall).toBeDefined();
     });
 
     it('should throw InsufficientStockError if stock is insufficient', async () => {

@@ -73,6 +73,7 @@ export class FlashSaleTransactionService {
     async processTransactionMessage(payload) {
         let stockDeducted = false;
         let transactionData: Transaction | null = null;
+        let transactionStarted = false;
 
         try {
             transactionData = JSON.parse(payload.message.value.toString('utf-8'));
@@ -82,44 +83,61 @@ export class FlashSaleTransactionService {
             const existingTransaction = await this._dataRepository.findOne({ transactionId });
             if (existingTransaction) {
                 console.log('Transaction already processed:', transactionId);
-                return true; // Successfully handled (idempotent)
+                return true;
             }
 
-            // Check if user already bought this item (limit 1 per user)
-            const purchaseStatus = await this._checkUserPurchaseStatus(itemId, userId);
-            if (purchaseStatus === PurchaseStatus.SUCCESS) {
-                console.log('User has already purchased this item:', userId, itemId);
-                await this._setTransactionSuccessStatus(transactionData);
-                return false; // Failed, don't retry
-            }
-
-            // 2. ATOMIC STOCK DEDUCTION (check + deduct in ONE operation)
+            // 2. ATOMIC STOCK DEDUCTION (do this FIRST before DB transaction)
             const remainingStock = await this._deductStockAtomic(itemId, qty);
 
             if (remainingStock === null) {
                 console.log('Insufficient stock for transaction:', transactionId);
                 await this._setTransactionFailedStatus(transactionData, 'Insufficient stock');
-                return false; // Failed, don't retry
+                return false;
             }
 
-            stockDeducted = true; // Mark for potential rollback
+            stockDeducted = true;
 
-            // 3. GET ITEM DATA
+            // 3. Check if user already bought (AFTER stock deduction)
+            const purchaseStatus = await this._checkUserPurchaseStatus(itemId, userId);
+            if (purchaseStatus === PurchaseStatus.SUCCESS) {
+                console.log('User has already purchased this item:', userId, itemId);
+                await this._restoreStockAtomic(itemId, qty);
+                await this._setTransactionFailedStatus(transactionData, 'User already purchased');
+                return false;
+            }
+
+            // 4. GET ITEM DATA
             const item = await this._getFlashSaleItem(itemId);
             const expiryInSeconds = await this._getFlashSaleItemTimeLeft(item);
 
-            // 4. START DATABASE TRANSACTION
+            // 5. START DATABASE TRANSACTION
             await this._dataRepository.startTransaction();
+            transactionStarted = true;
             
-            // 5. SAVE TRANSACTION
-            await this._dataRepository.create({
-                ...transactionData,
-                status: PurchaseStatus.SUCCESS,
-                processedAt: new Date().toISOString(),
-                remainingStock
-            });
+            // 6. SAVE TRANSACTION (unique index will prevent duplicates)
+            try {
+                await this._dataRepository.create({
+                    ...transactionData,
+                    status: PurchaseStatus.SUCCESS,
+                    processedAt: new Date().toISOString(),
+                    remainingStock
+                });
+            } catch (dbError: any) {
+                // Check for duplicate key error (MongoDB error code 11000)
+                if (dbError.code === 11000 || dbError.message?.includes('duplicate key')) {
+                    console.log('Duplicate purchase prevented by unique index:', userId, itemId);
+                    await this._restoreStockAtomic(itemId, qty);
+                    if (transactionStarted) {
+                        await this._dataRepository.abortTransaction();
+                        transactionStarted = false;
+                    }
+                    await this._setTransactionFailedStatus(transactionData, 'User already purchased');
+                    return false;
+                }
+                throw dbError;
+            }
 
-            // 6. UPDATE CACHE STATUS
+            // 7. UPDATE CACHE STATUS
             await this._setTransactionCacheStatus({
                 itemId, 
                 userId,
@@ -128,8 +146,9 @@ export class FlashSaleTransactionService {
                 expiryInSeconds
             });
 
-            // 7. COMMIT DATABASE TRANSACTION
+            // 8. COMMIT DATABASE TRANSACTION
             await this._dataRepository.commitTransaction();
+            transactionStarted = false;
 
             console.log('Transaction processed successfully:', transactionId, 'Remaining stock:', remainingStock);
             return true;
@@ -143,11 +162,17 @@ export class FlashSaleTransactionService {
                 await this._restoreStockAtomic(transactionData.itemId, transactionData.qty);
             }
 
-            // ROLLBACK: Abort database transaction
-            try {
-                await this._dataRepository.abortTransaction();
-            } catch (abortError) {
-                console.error('Error aborting transaction:', abortError);
+            // ROLLBACK: Abort database transaction (only if started and not already committed/aborted)
+            if (transactionStarted) {
+                try {
+                    await this._dataRepository.abortTransaction();
+                } catch (abortError: any) {
+                    // Ignore "already aborted" or "already committed" errors
+                    if (!abortError.message?.includes('after calling') && 
+                        !abortError.message?.includes('twice')) {
+                        console.error('Error aborting transaction:', abortError);
+                    }
+                }
             }
 
             // ROLLBACK: Update cache to failed status
@@ -159,12 +184,23 @@ export class FlashSaleTransactionService {
                 }
             }
 
-            throw error; // Re-throw for DLQ handling
+            throw error;
         }
     }
 
     async getTransactionStatus(itemId: string, userId: string): Promise<PurchaseStatus | null> {
-        return await this._checkUserPurchaseStatus(itemId, userId);
+        const dbResult = await this._checkUserPurchaseStatus(itemId, userId);
+
+        if (dbResult === PurchaseStatus.NONE) {
+            const cacheKey = `${this._getFlashSaleItemCacheKey(itemId)}:${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
+            const cacheValue = await this._cacheRepository.get(cacheKey);
+            if (cacheValue) {
+                const parsed = JSON.parse(cacheValue);
+                return parsed.status || PurchaseStatus.NONE;
+            }
+        }
+
+        return dbResult;
     }
 
     /**
@@ -172,29 +208,37 @@ export class FlashSaleTransactionService {
      * Returns remaining stock if successful, null if insufficient
      */
     async _deductStockAtomic(itemId: string, qty: number): Promise<number | null> {
-        const cacheKey = await this._getFlashSaleItemCacheKey(itemId);
+        const itemKey = this._getFlashSaleItemCacheKey(itemId);
 
         const luaScript = `
-            local item = redis.call('GET', KEYS[1])
+            local itemKey = KEYS[1]
+            local deductQty = tonumber(ARGV[1])
+            
+            -- Get item data
+            local item = redis.call('GET', itemKey)
             if not item then
                 return nil
             end
             
             local itemData = cjson.decode(item)
             local currentStock = tonumber(itemData.quantity)
-            local deductQty = tonumber(ARGV[1])
             
+            -- Check sufficient stock
             if currentStock < deductQty then
                 return nil
             end
             
+            -- Deduct stock
             itemData.quantity = currentStock - deductQty
-            redis.call('SET', KEYS[1], cjson.encode(itemData))
+            local updatedItem = cjson.encode(itemData)
+            
+            -- Update item key atomically
+            redis.call('SET', itemKey, updatedItem)
             
             return itemData.quantity
         `;
 
-        const result = await this._cacheRepository.eval(luaScript, 1, cacheKey, qty);
+        const result = await this._cacheRepository.eval(luaScript, 1, itemKey, qty);
         
         if (result === null) {
             throw new InsufficientStockError();
@@ -203,31 +247,33 @@ export class FlashSaleTransactionService {
         return result;
     }
 
-    /**
-     * Restore stock atomically (for rollback)
-     */
     async _restoreStockAtomic(itemId: string, qty: number): Promise<void> {
-        const cacheKey = this._getFlashSaleItemCacheKey(itemId);
+        const itemKey = this._getFlashSaleItemCacheKey(itemId);
 
         const luaScript = `
-            local item = redis.call('GET', KEYS[1])
+            local itemKey = KEYS[1]
+            local restoreQty = tonumber(ARGV[1])
+            
+            local item = redis.call('GET', itemKey)
             if not item then
                 return nil
             end
             
             local itemData = cjson.decode(item)
-            itemData.quantity = tonumber(itemData.quantity) + tonumber(ARGV[1])
-            redis.call('SET', KEYS[1], cjson.encode(itemData))
+            itemData.quantity = tonumber(itemData.quantity) + restoreQty
+            local updatedItem = cjson.encode(itemData)
+            
+            -- Restore item key atomically
+            redis.call('SET', itemKey, updatedItem)
             
             return itemData.quantity
         `;
 
         try {
-            await this._cacheRepository.eval(luaScript, 1, cacheKey, qty);
+            await this._cacheRepository.eval(luaScript, 1, itemKey, qty);
             console.log(`Stock restored for ${itemId}: +${qty}`);
         } catch (error) {
             console.error('CRITICAL: Failed to restore stock:', error);
-            // TODO: Alert monitoring system - manual intervention needed
         }
     }
 

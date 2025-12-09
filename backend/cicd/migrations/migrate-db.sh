@@ -78,6 +78,23 @@ db.transactions.createIndex(
     { unique: true }
 );
 
+db.transactions.createIndex(
+  { userId: 1, itemId: 1, status: 1 },
+  { 
+    unique: true,
+    partialFilterExpression: { status: "SUCCESS" }
+  }
+);
+
+db.transactions.createIndex(
+  { userId: 1, itemId: 1 },
+  { 
+    unique: true,
+    partialFilterExpression: { status: "SUCCESS" },
+    name: 'unique_user_item_success'
+  }
+);
+
 // Create app user for transactions database
 db.createUser({
   user: "$APP_USER",
@@ -96,6 +113,23 @@ db.createCollection('transactions');
 db.transactions.createIndex(
     { transactionId: 1 }, 
     { unique: true }
+);
+
+db.transactions.createIndex(
+  { userId: 1, itemId: 1, status: 1 },
+  { 
+    unique: true,
+    partialFilterExpression: { status: "SUCCESS" }
+  }
+);
+
+db.transactions.createIndex(
+  { userId: 1, itemId: 1 },
+  { 
+    unique: true,
+    partialFilterExpression: { status: "SUCCESS" },
+    name: 'unique_user_item_success'
+  }
 );
 
 // Create app user for transactions_test database

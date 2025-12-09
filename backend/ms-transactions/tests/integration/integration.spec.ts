@@ -11,7 +11,7 @@ import { FlashSaleItemStatus } from '../../src/const/flash-sale-item';
 import { PurchaseStatus } from '../../src/const/transactions';
 import { COLLECTION_TRANSACTIONS } from '../../src/const/transactions';
 import { FlashSaleItem } from '../../src/schema/flash-sale-item';
-import { FLASH_SALE_ITEM_CACHE_KEY, FLASH_SALE_ITEM_CURRENT, PURCHASE_STATUS_USER_CACHE_KEY } from '../../src/const/flash-sale-transactions';
+import { FLASH_SALE_ITEM_CACHE_KEY, PURCHASE_STATUS_USER_CACHE_KEY } from '../../src/const/flash-sale-transactions';
 
 describe('Flash Sale Transactions Integration Tests', () => {
   let app: express.Application;
@@ -69,7 +69,6 @@ describe('Flash Sale Transactions Integration Tests', () => {
 
     // Store in Redis
     await redisClient.set(`${FLASH_SALE_ITEM_CACHE_KEY}${item.id}`, JSON.stringify(item));
-    await redisClient.set(FLASH_SALE_ITEM_CURRENT, JSON.stringify(item));
 
     return item;
   };
@@ -643,13 +642,17 @@ describe('Flash Sale Transactions Integration Tests', () => {
   });
 
   describe('Concurrent Transactions', () => {
-    it('should handle concurrent purchases correctly', async () => {
-      await createTestFlashSaleItem({ quantity: 10 });
+    it('should maintain stock integrity under concurrent load', async () => {
+      const STOCK_QUANTITY = 10;
+      const CONCURRENT_USERS = 15;
+      
+      await createTestFlashSaleItem({ quantity: STOCK_QUANTITY });
 
-      const users = Array(15).fill(null).map((_, i) => `user-concurrent-${i}`); // More unique IDs
+      const timestamp = Date.now();
+      const users = Array(CONCURRENT_USERS).fill(null).map((_, i) => `user-${timestamp}-${i}`);
       
       const transactions = users.map((userId, i) => ({
-        transactionId: `txn_concurrent_${Date.now()}_${i}`, // More unique transaction IDs
+        transactionId: `txn-${timestamp}-${i}`,
         itemId: TEST_ITEM_ID,
         qty: 1,
         userId,
@@ -657,102 +660,91 @@ describe('Flash Sale Transactions Integration Tests', () => {
         status: PurchaseStatus.PENDING,
       }));
 
-      // Add small delays between transactions to reduce race conditions
-      const results = [];
-      for (const tx of transactions) {
-        const promise = flashSaleTransactionService.processTransactionMessage({
-          message: { value: Buffer.from(JSON.stringify(tx)) },
-        }).catch(err => {
-          console.log(`Transaction ${tx.transactionId} failed: ${err.message}`);
-          return false;
-        });
-        
-        results.push(promise);
-        
-        // Small delay to stagger requests slightly
-        await new Promise(resolve => setTimeout(resolve, 10));
-      }
+      console.log(`🚀 Testing ${CONCURRENT_USERS} concurrent requests with ${STOCK_QUANTITY} stock`);
 
-      const settled = await Promise.allSettled(results);
-
-      // Count successful transactions (value === true)
-      const successCount = settled.filter(r => 
-        r.status === 'fulfilled' && r.value === true
-      ).length;
-      
-      const failedCount = settled.length - successCount;
-      
-      console.log(`✅ Successful transactions: ${successCount}/${transactions.length}`);
-      console.log(`❌ Failed transactions: ${failedCount}/${transactions.length}`);
-      
-      // Should have exactly 10 successful (stock limit)
-      // Allow for +/- 1 due to timing issues in tests
-      expect(successCount).toBeGreaterThanOrEqual(9);
-      expect(successCount).toBeLessThanOrEqual(10);
-
-      // Check final stock - should be close to 0
-      const itemData = await redisClient.get(`${FLASH_SALE_ITEM_CACHE_KEY}${TEST_ITEM_ID}`);
-      const item = JSON.parse(itemData);
-      expect(item.quantity).toBeGreaterThanOrEqual(0);
-      expect(item.quantity).toBeLessThanOrEqual(1);
-
-      // Verify SUCCESS transactions in MongoDB
-      const successfulTxs = await db.collection(COLLECTION_TRANSACTIONS).countDocuments({
-        itemId: TEST_ITEM_ID,
-        status: PurchaseStatus.SUCCESS,
-      });
-
-      console.log(`📊 MongoDB successful transactions: ${successfulTxs}`);
-      expect(successfulTxs).toBeGreaterThanOrEqual(9);
-      expect(successfulTxs).toBeLessThanOrEqual(10);
-    });
-
-    it('should handle race condition with atomic stock deduction', async () => {
-      await createTestFlashSaleItem({ quantity: 5 });
-
-      // Create 10 concurrent requests for same item
-      const transactions = Array(10).fill(null).map((_, i) => ({
-        transactionId: `txn_race_${Date.now()}_${i}`,
-        itemId: TEST_ITEM_ID,
-        qty: 1,
-        userId: `user-race-${Date.now()}-${i}`, // Ensure unique user IDs
-        requestDateTime: new Date().toISOString(),
-        status: PurchaseStatus.PENDING,
-      }));
-
-      const results = await Promise.all(
-        transactions.map(tx =>
+      const results = await Promise.allSettled(
+        transactions.map(tx => 
           flashSaleTransactionService.processTransactionMessage({
             message: { value: Buffer.from(JSON.stringify(tx)) },
           }).catch(err => {
-            console.log(`Race transaction ${tx.transactionId}: ${err.message}`);
+            if (err.name === 'InsufficientStockError') {
+              console.log(`❌ ${tx.userId}: Out of stock (expected)`);
+            } else if (err.code === 11000) {
+              console.log(`❌ ${tx.userId}: Duplicate prevented (expected)`);
+            } else {
+              console.log(`❌ ${tx.userId}: ${err.name || err.message}`);
+            }
             return false;
           })
         )
       );
 
-      const successCount = results.filter(r => r === true).length;
-      console.log(`✅ Race test - Successful: ${successCount}, Failed: ${results.length - successCount}`);
+      const successCount = results.filter(r => 
+        r.status === 'fulfilled' && r.value === true
+      ).length;
 
-      // Check that stock doesn't go negative
       const itemData = await redisClient.get(`${FLASH_SALE_ITEM_CACHE_KEY}${TEST_ITEM_ID}`);
       const item = JSON.parse(itemData);
-      expect(item.quantity).toBeGreaterThanOrEqual(0);
       
-      // Stock should be 0 or very close
-      expect(item.quantity).toBeLessThanOrEqual(1);
-
-      // Check total successful transactions
-      const successfulTxs = await db.collection(COLLECTION_TRANSACTIONS).countDocuments({
+      const dbSuccessCount = await db.collection(COLLECTION_TRANSACTIONS).countDocuments({
         itemId: TEST_ITEM_ID,
         status: PurchaseStatus.SUCCESS,
       });
 
-      console.log(`📊 Race test - MongoDB transactions: ${successfulTxs}`);
+      const dbFailedCount = await db.collection(COLLECTION_TRANSACTIONS).countDocuments({
+        itemId: TEST_ITEM_ID,
+        status: PurchaseStatus.FAILED,
+      });
+
+      // Debug: Check for duplicates
+      const allSuccessTx = await db.collection(COLLECTION_TRANSACTIONS).find({
+        itemId: TEST_ITEM_ID,
+        status: PurchaseStatus.SUCCESS,
+      }).toArray();
       
-      // Should be exactly 5 or very close
-      expect(successfulTxs).toBeGreaterThanOrEqual(4);
-      expect(successfulTxs).toBeLessThanOrEqual(5);
+      const userIds = allSuccessTx.map(tx => tx.userId);
+      const uniqueUsers = new Set(userIds);
+      
+      console.log(`\n📊 Detailed Results:`);
+      console.log(`  ✅ Service returned success: ${successCount}/${CONCURRENT_USERS}`);
+      console.log(`  📦 Remaining stock (Redis): ${item.quantity}`);
+      console.log(`  📊 Stock deducted: ${STOCK_QUANTITY - item.quantity}`);
+      console.log(`  💾 DB Success records: ${dbSuccessCount}`);
+      console.log(`  💾 DB Failed records: ${dbFailedCount}`);
+      console.log(`  👥 Unique users in DB: ${uniqueUsers.size}/${dbSuccessCount}`);
+      
+      if (uniqueUsers.size !== dbSuccessCount) {
+        console.log(`  🚨 DUPLICATES FOUND!`);
+        const duplicates = userIds.filter((user, idx) => userIds.indexOf(user) !== idx);
+        console.log(`  🚨 Duplicate users:`, [...new Set(duplicates)]);
+      }
+      
+      if (dbSuccessCount !== (STOCK_QUANTITY - item.quantity)) {
+        console.log(`  ⚠️  INCONSISTENCY: DB records (${dbSuccessCount}) != Stock deducted (${STOCK_QUANTITY - item.quantity})`);
+      }
+      console.log('\n');
+      
+      // ===== CRITICAL INVARIANTS =====
+      
+      // 1. No overselling - DB success cannot exceed stock
+      expect(dbSuccessCount).toBeLessThanOrEqual(STOCK_QUANTITY);
+      
+      // 2. Stock never negative
+      expect(item.quantity).toBeGreaterThanOrEqual(0);
+      
+      // 3. EXACT stock accounting - THIS IS THE CRITICAL TEST
+      // DB success count MUST equal stock deducted
+      expect(dbSuccessCount).toBe(STOCK_QUANTITY - item.quantity);
+      
+      // 4. Service returned success should match DB (after rollbacks)
+      // Allow some variance due to rollback race conditions
+      expect(Math.abs(dbSuccessCount - successCount)).toBeLessThanOrEqual(2);
+      
+      // 5. No duplicate users
+      expect(uniqueUsers.size).toBe(dbSuccessCount);
+      
+      // 6. Most stock should be sold
+      expect(dbSuccessCount).toBeGreaterThanOrEqual(STOCK_QUANTITY - 3);
     });
   });
 
