@@ -39,9 +39,14 @@ class FlashSaleItemService {
 
         let expiry = undefined;
         const currentTime = new Date().getTime();
-        if (item.status === FlashSaleItemStatus.UPCOMING && item.timeStart) {
+        if (currentTime > new Date(item.timeStart).getTime() && 
+            currentTime > new Date(item.timeEnd).getTime()){
+            expiry = undefined;
+        }
+        else if (item.status === FlashSaleItemStatus.UPCOMING && item.timeStart) {
             expiry = Math.floor(currentTime - (new Date(item.timeStart).getTime()) / 1000);
-        } else if (item.status === FlashSaleItemStatus.ACTIVE && item.timeEnd) {
+        } 
+        else if (item.status === FlashSaleItemStatus.ACTIVE && item.timeEnd) {
             expiry = Math.floor((new Date(item.timeEnd).getTime() - currentTime) / 1000);
         }
 
