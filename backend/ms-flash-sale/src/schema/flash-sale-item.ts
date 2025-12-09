@@ -26,4 +26,3 @@ export type FlashSaleItemPurchaseStatusResponse = {
     item: FlashSaleItem;
     purchaseStatus: PurchaseStatus;
 }
-

@@ -8,7 +8,8 @@ import {
     PurchaseStatus,
     FLASH_SALE_ITEM_CACHE_KEY,
     PURCHASE_STATUS_USER_CACHE_KEY,
-    FLASH_SALE_ITEM_CURRENT
+    FLASH_SALE_ITEM_CURRENT,
+    FlashSaleItemStatus
 } from "../const/flash-sale-item";
 
 class FlashSaleItemService {
@@ -33,28 +34,46 @@ class FlashSaleItemService {
         return PurchaseStatus.NONE;
     }
 
-    async setItem(item: FlashSaleItem): Promise<void> {
+    async setItem(item: FlashSaleItem): Promise<string> {
         // Logic to set a flash sale item in cache
 
-        const expiry = item.timeEnd
-            ? Math.floor((new Date(item.timeEnd).getTime() - new Date().getTime()) / 1000)
-            : undefined;
+        let expiry = undefined;
+        const currentTime = new Date().getTime();
+        if (item.status === FlashSaleItemStatus.UPCOMING && item.timeStart) {
+            expiry = Math.floor(currentTime - (new Date(item.timeStart).getTime()) / 1000);
+        } else if (item.status === FlashSaleItemStatus.ACTIVE && item.timeEnd) {
+            expiry = Math.floor((new Date(item.timeEnd).getTime() - currentTime) / 1000);
+        }
+
+        const stringifiedItem = JSON.stringify(item);
 
         await this._cacheRepository.set(
             `${FLASH_SALE_ITEM_CACHE_KEY}${item.id}`,
-            JSON.stringify(item),
+            stringifiedItem,
             expiry
         );
+
+        await this._cacheRepository.set(
+            `${FLASH_SALE_ITEM_CURRENT}`,
+            stringifiedItem,
+            expiry
+        )
+
+        return item.id;
     }
 
+    // Get currently active flash sale item, and return tracked cache item
     async getCurrentItem(): Promise<FlashSaleItem> {
         // Logic to get current active flash sale item id from cache
-        const activeItem = await this._cacheRepository.get(
-            `${FLASH_SALE_ITEM_CURRENT}`
-        );
+        const activeItem = await this._cacheRepository.get(FLASH_SALE_ITEM_CURRENT);
 
         if (activeItem){
-            return JSON.parse(activeItem);
+            const parsedItem = JSON.parse(activeItem);
+            const trackedCachedItem = await this._cacheRepository.get(
+                `${FLASH_SALE_ITEM_CACHE_KEY}${parsedItem.id}`
+            );
+
+            return JSON.parse(trackedCachedItem);
         }
 
         return {} as FlashSaleItem;
