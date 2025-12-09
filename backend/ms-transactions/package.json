@@ -1,0 +1,40 @@
+{
+  "name": "ms-transactions",
+  "version": "1.0.0",
+  "description": "ms-transactions handles all transaction-related operations including processing purchase requests, updating stock levels, and recording transaction details in the database.",
+  "main": "index.ts",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/index.js",
+    "test": "tsx --test tests/integration.spec.ts",
+    "test:unit": "tsx --test tests/unit.spec.ts",
+    "test:load": "tsx --test tests/load.spec.ts",
+    "test:all": "tsx --test tests/**/*.spec.ts",
+    "test:watch": "tsx --test --watch tests/**/*.spec.ts"
+  },
+  "author": "Ericko Yaputro",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "express-validator": "^7.3.1",
+    "jsonwebtoken": "^9.0.3",
+    "kafkajs": "^2.2.4",
+    "mongodb": "^7.0.0",
+    "redis": "^5.10.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.10.1",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.4",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.1"
+  }
+}
