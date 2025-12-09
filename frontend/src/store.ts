@@ -1,13 +1,13 @@
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "./lib/auth/authSlice";
-import logoutReducer from "./lib/ui/logoutSlice";
+import authReducer from "./lib/reducers/authSlice";
+import productReducer from "./lib/reducers/productSlice";
 
 // TODO: register new reducer for flash sale
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
-    logout: logoutReducer,
+    product: productReducer
   },
 });
 

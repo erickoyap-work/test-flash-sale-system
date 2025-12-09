@@ -3,6 +3,7 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import FlashSaleProduct from "./app/FlashSaleProduct";
 import HomeLayout from "./app/HomeLayout";
 import Login from "./app/Login";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const router = createBrowserRouter([
   {
@@ -18,8 +19,13 @@ const router = createBrowserRouter([
         element: <Login />,
       },
       {
-        path: "flash-sale",
-        element: <FlashSaleProduct />,
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: "flash-sale",
+            element: <FlashSaleProduct />,
+          },
+        ],
       },
       {
         path: "*",

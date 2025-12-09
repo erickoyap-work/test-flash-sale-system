@@ -1,52 +1,59 @@
 import { useNavigate } from "react-router-dom";
-import Button from "../components/Button";
-import { checkLoginFormData } from "../lib/utils/checkLoginFormData";
-// import customFetch from "../lib/http/axios";
-import { setLoginStatus } from "../lib/auth/authSlice";
-import { store } from "../store";
+import { useDispatch, useSelector } from "react-redux";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
 
-// TODO: move hard-coded texts to i18n files
+import Button from "../components/Button";
+import { checkLoginFormData } from "../lib/utils/checkLoginFormData";
+import { setAuth } from "../lib/reducers/authSlice";
+import { loginUser } from "../lib/services/UserService";
+import type { RootState } from "../store";
 
 const Login = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  
+  const { loginStatus, accessToken } = useSelector((state: RootState) => state.auth);
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (loginStatus && accessToken) {
+      toast.success("You are already logged in");
+      navigate("/flash-sale");
+    }
+  }, [loginStatus, accessToken, navigate]);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    
     // Get form data
     const formData = new FormData(e.currentTarget);
     const data = Object.fromEntries(formData);
+    
     // Check if form data is valid
-    if (!checkLoginFormData(data)) return;
-    
-    // Check if user with the email exists
-    const users = { data: [
-      { id: 1, email: "user@example.com" }
-    ]}; 
-    
-    // TODO: auto register if user does not exist
-    // TODO: connect to backend
-    // const users = await customFetch.get("/users");
-    let userId: number = 0; // Initialize userId with a default value
-    const userExists = users.data.some(
-      (user: { id: number; email: string; }) => {
-        if (user.email === data.email) {
-          userId = user.id;
-        }
-        return user.email === data.email;
-      }
-    );
-    
-    // if user exists, show success message
-    if (userExists) {
-      toast.success("You logged in successfully");
-      localStorage.setItem("user", JSON.stringify({...data, id: userId}));
-      store.dispatch(setLoginStatus(true));
-      navigate("/flash-sale");
-
+    if (!checkLoginFormData(data)) {
       return;
-    } else {
-      toast.error("Please enter correct email format");
+    }
+
+    try {
+      // Login service
+      const response = await loginUser(data.email as string);
+
+      if (response && response.accessToken) {
+        // Dispatch action to set access token
+        dispatch(setAuth({
+          accessToken: response.accessToken,
+          refreshToken: response.refreshToken
+        }));
+
+        toast.success("You logged in successfully");
+        navigate("/flash-sale");
+      } else {
+        toast.error("Login failed. Please try again.");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("Login failed. Please check your connection and try again.");
     }
   };
 
@@ -61,13 +68,13 @@ const Login = () => {
         </h2>
         <div className="flex flex-col gap-2 w-full">
           <div className="flex flex-col gap-1">
-        {/* <label htmlFor="name">Your email</label> */}
-        <input
-          type="email"
-          className="bg-white border border-black text-xl py-2 px-3 w-full outline-none max-[450px]:text-base"
-          placeholder="Enter email address"
-          name="email"
-        />
+            <input
+              type="email"
+              className="bg-white border border-black text-xl py-2 px-3 w-full outline-none max-[450px]:text-base"
+              placeholder="Enter email address"
+              name="email"
+              required
+            />
           </div>
         </div>
         <Button type="submit" text="Login" mode="brown" />
@@ -75,4 +82,5 @@ const Login = () => {
     </div>
   );
 };
+
 export default Login;
