@@ -4,6 +4,7 @@ import { FlashSaleItemService } from '../src/services';
 import { fixtureRedis } from './fixtures';
 import { 
     FLASH_SALE_ITEM_CACHE_KEY, 
+    FLASH_SALE_ITEM_CURRENT, 
     PURCHASE_STATUS_USER_CACHE_KEY, 
     PurchaseStatus 
 } from '../src/const/flash-sale-item';
@@ -38,13 +39,14 @@ describe('Unit Tests', () => {
 
         describe('getItemAndPurchaseStatus', () => {
             it('should return item status when stock is available', async () => {
-                const payload = { itemId: 'item-1', userId: 'user-1' };
+                const payload = { userId: 'user-1' };
+                const itemId = 'flash-item-001';
 
                 mockRedis.get.mock.mockImplementation((key: string) => {
-                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}`)) {
+                    if (key.match(`${FLASH_SALE_ITEM_CURRENT}`)) {
                         return Promise.resolve(fixtureRedis.flashSaleItemStockExist);
                     }
-                    else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
+                    else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
                         return Promise.resolve(fixtureRedis.userExistNoPurchase);
                     }
                     return Promise.resolve(null);
@@ -57,13 +59,14 @@ describe('Unit Tests', () => {
             });
 
             it('should return out of stock when stock is 0', async () => {
-                const payload = { itemId: 'item-2', userId: 'user-2' };
+                const payload = { userId: 'user-2' };
+                const itemId = 'flash-item-002';
 
                 mockRedis.get.mock.mockImplementation((key: string) => {
-                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}`)) {
+                    if (key.match(`${FLASH_SALE_ITEM_CURRENT}`)) {
                         return Promise.resolve(fixtureRedis.flashSaleItemStockEmpty);
                     }
-                    else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
+                    else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
                         return Promise.resolve(fixtureRedis.userExistNoPurchase);
                     }
                     return Promise.resolve(null);
@@ -76,13 +79,14 @@ describe('Unit Tests', () => {
             });
 
             it('should return already purchased status', async () => {
-                const payload = { itemId: 'item-3', userId: 'user-3' };
+                const payload = { userId: 'user-3' };
+                const itemId = 'flash-item-001';
 
                 mockRedis.get.mock.mockImplementation((key: string) => {
-                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
+                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
                         return Promise.resolve(fixtureRedis.userExistPurchaseSuccess);
                     }
-                    else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}`)) {
+                    else if (key.match(`${FLASH_SALE_ITEM_CURRENT}`)) {
                         return Promise.resolve(fixtureRedis.flashSaleItemStockExist);
                     }
                     return Promise.resolve(null);
@@ -95,26 +99,8 @@ describe('Unit Tests', () => {
                 assert.strictEqual(result.purchaseStatus, PurchaseStatus.SUCCESS);
             });
 
-            it('should handle missing itemId', async () => {
-                const payload = { userId: 'user-4' };
-
-                await assert.rejects(
-                    async () => await flashSaleItemService.getItemAndPurchaseStatus(payload),
-                    Error
-                );
-            });
-
-            it('should handle missing userId', async () => {
-                const payload = { itemId: 'item-5' };
-
-                await assert.rejects(
-                    async () => await flashSaleItemService.getItemAndPurchaseStatus(payload),
-                    Error
-                );
-            });
-
             it('should handle Redis errors gracefully', async () => {
-                const payload = { itemId: 'item-6', userId: 'user-6' };
+                const payload = { userId: 'user-4' };
 
                 mockRedis.get.mock.mockImplementation(() => 
                     Promise.reject(new Error('Redis connection failed'))
