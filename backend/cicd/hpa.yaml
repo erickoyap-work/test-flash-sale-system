@@ -8,7 +8,7 @@ spec:
     kind: Deployment
     name: ms-flash-sale
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:
@@ -51,7 +51,7 @@ spec:
     kind: Deployment
     name: ms-users
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:
@@ -93,7 +93,7 @@ spec:
     kind: Deployment
     name: ms-transactions
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:

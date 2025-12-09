@@ -87,6 +87,14 @@ services:
     networks:
       - flash-sale-network
     restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
 
   ms-users:
     build:
@@ -111,6 +119,14 @@ services:
     networks:
       - flash-sale-network
     restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
 
   ms-transactions:
     build:
@@ -142,6 +158,14 @@ services:
       redis:
         condition: service_healthy
     restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
 
   worker-transactions:  
     build:

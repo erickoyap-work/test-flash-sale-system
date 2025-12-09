@@ -26,3 +26,10 @@ kubectl rollout restart deployment/ms-users
 kubectl rollout restart deployment/ms-transactions
 kubectl rollout restart deployment/worker-transactions
 
+# Install metrics-server
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+# For local k8s, disable TLS verification:
+kubectl patch deployment metrics-server -n kube-system --type=json \
+  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+
