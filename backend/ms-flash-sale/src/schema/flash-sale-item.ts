@@ -19,7 +19,6 @@ export type FlashSaleItem = {
 };
 
 export type FlashSaleItemPurchaseStatusRequest = {
-    itemId: string;
     userId: string;
 }
 

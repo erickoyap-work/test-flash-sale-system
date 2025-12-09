@@ -7,7 +7,8 @@ import {
 import { 
     PurchaseStatus,
     FLASH_SALE_ITEM_CACHE_KEY,
-    PURCHASE_STATUS_USER_CACHE_KEY
+    PURCHASE_STATUS_USER_CACHE_KEY,
+    FLASH_SALE_ITEM_CURRENT
 } from "../const/flash-sale-item";
 
 class FlashSaleItemService {
@@ -32,31 +33,44 @@ class FlashSaleItemService {
         return PurchaseStatus.NONE;
     }
 
-    async getItem(itemId: string): Promise<FlashSaleItem> {
-        // Logic to get a flash sale item
-        let item: FlashSaleItem =
-            JSON.parse(await this._cacheRepository.get(`${FLASH_SALE_ITEM_CACHE_KEY}${itemId}`));
+    async setItem(item: FlashSaleItem): Promise<void> {
+        // Logic to set a flash sale item in cache
 
-        if (!item){
-            item = {} as FlashSaleItem;
+        const expiry = item.timeEnd
+            ? Math.floor((new Date(item.timeEnd).getTime() - new Date().getTime()) / 1000)
+            : undefined;
+
+        await this._cacheRepository.set(
+            `${FLASH_SALE_ITEM_CACHE_KEY}${item.id}`,
+            JSON.stringify(item),
+            expiry
+        );
+    }
+
+    async getCurrentItem(): Promise<FlashSaleItem> {
+        // Logic to get current active flash sale item id from cache
+        const activeItem = await this._cacheRepository.get(
+            `${FLASH_SALE_ITEM_CURRENT}`
+        );
+
+        if (activeItem){
+            return JSON.parse(activeItem);
         }
 
-        return item;
+        return {} as FlashSaleItem;
     }
 
     async getItemAndPurchaseStatus(req: FlashSaleItemPurchaseStatusRequest): Promise<FlashSaleItemPurchaseStatusResponse> {
         // Logic to get a flash sale item and its purchase status
 
-        const { itemId, userId } = req;
+        const { userId } = req;
 
-        const [item, purchaseStatus] = await Promise.all([
-            this.getItem(itemId),
-            this.getPurchaseStatus(itemId, userId)
-        ]);
+        const item: FlashSaleItem = await this.getCurrentItem();
+        const purchaseStatus: PurchaseStatus = await this.getPurchaseStatus(item.id, userId);
 
         return {
             item,
-            purchaseStatus,
+            purchaseStatus
         };
     }
 }
