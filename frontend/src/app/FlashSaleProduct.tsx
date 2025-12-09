@@ -8,7 +8,7 @@ import { Button, Dropdown } from "../components";
 import { TransactionStatus, FlashSaleItemStatus } from "../enum";
 import Shimmering from "../components/Shimmering";
 import { loadFlashSaleItem } from "../lib/services/FlashSaleService";
-import { purchaseItem } from "../lib/services/TransactionService";
+import { getTransactionStatus, purchaseItem } from "../lib/services/TransactionService";
 import { formatTime } from "../lib/utils/common";
 import {
   setFlashSaleProduct,
@@ -75,6 +75,29 @@ const FlashSaleProduct = () => {
     }
   };
 
+  const handleGetTransactionStatus = async () => {
+    console.log("get transaction status");
+    console.log(flashSaleProduct);
+    try {
+      const itemId = flashSaleProduct?.id;
+      if (!itemId) {
+        toast.error("Product not found");
+        return;
+      }
+      const { status } = await getTransactionStatus(itemId);
+
+      if (status) {
+        dispatch(setPurchaseStatus(status));
+        if (status === TransactionStatus.SUCCESS) {
+          toast.success("Your order has been confirmed!");
+        } else if (status === TransactionStatus.PENDING) {
+          toast("Your order is still being processed...");
+        }
+      }
+    } catch (error) {
+      toast.error("Failed to check order status");
+    }
+  }
   const changeButtonText = (status: string) => {
     const isFlashSaleActive = flashSaleItemStatus === FlashSaleItemStatus.ACTIVE;
 
@@ -105,6 +128,19 @@ const FlashSaleProduct = () => {
     }
   };
 
+  const handleTimerText = () => {
+    if (timeLeft <= 0) {
+      return "Flash Sale has ended.";
+    }
+    else if (flashSaleItemStatus === FlashSaleItemStatus.UPCOMING) {
+      return "Flash Sale starts in";
+    } else if (flashSaleItemStatus === FlashSaleItemStatus.ACTIVE) {
+      return "Hurry up! Offer ends in";
+    } else {
+      return "Flash Sale has ended.";
+    }
+  }
+
   const isDisabled = (): boolean => {
     const isFlashSaleNotActive = flashSaleItemStatus !== FlashSaleItemStatus.ACTIVE;
     const isOutOfStock = flashSaleProduct ? flashSaleProduct.quantity <= 0 : false;
@@ -125,8 +161,10 @@ const FlashSaleProduct = () => {
             <>
               <div className="absolute top-4 right-4 bg-black/70 px-4 py-2 rounded-lg z-10">
                 <a className="text-white text-sm">
-                  Hurry up! Offer ends in
-                  <span className="text-lg text-orange-400 ml-2">{formatTime(timeLeft)}</span>
+                  {handleTimerText()}
+                  { flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && (
+                    <span className="text-lg text-orange-400 ml-2">{formatTime(timeLeft)}</span>
+                  )}
                 </a>
               </div>
               <img src={flashSaleProduct.image} alt={flashSaleProduct.name} className="w-full" />
@@ -170,21 +208,40 @@ const FlashSaleProduct = () => {
             {!flashSaleProduct || isLoading ? (
               <Shimmering classConfig="h-12 w-full" />
             ) : (
-              <Button
-                mode={isDisabled() ? "gray" : "brown"}
-                text={changeButtonText(purchaseStatus)}
-                onClick={handleBuy}
-                disabled={isDisabled()}
-              />
+              <>
+                <Button
+                  mode={isDisabled() ? "gray" : "brown"}
+                  text={changeButtonText(purchaseStatus)}
+                  onClick={handleBuy}
+                  disabled={isDisabled()}
+                />
+                {purchaseStatus === TransactionStatus.PENDING && (
+                  <Button
+                    mode="brown"
+                    text="Check Order Status"
+                    onClick={handleGetTransactionStatus}
+                    disabled={false}
+                  />
+                )}
+              </>
             )}
             <div className="divider my-0 grid grid-cols-2">
               {!flashSaleProduct || isLoading ? (
                 <Shimmering classConfig="h-5 w-32" />
               ) : (
-                <p className="text-sm text-gray-600 col-span-1">
-                  Only <span className="font-semibold text-red-500">{flashSaleProduct.quantity || 0}</span> left in stock!
-                </p>
-              )}
+                  purchaseStatus === TransactionStatus.SUCCESS ? (
+                    <p className="text-sm text-green-600 col-span-2 font-semibold">
+                    You have successfully purchased this item.
+                    </p>
+                  ) : (
+                    flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && (
+                      <p className="text-sm text-gray-600 col-span-1">
+                        Only <span className="font-semibold text-red-500">{flashSaleProduct.quantity || 0}</span> left in stock!
+                      </p>
+                    )
+                  )
+                )
+              }
             </div>
           </div>
           <div>

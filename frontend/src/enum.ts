@@ -7,7 +7,8 @@ const TransactionStatus = {
 const FlashSaleItemStatus = {
     UPCOMING: "UPCOMING",
     ACTIVE: "ACTIVE",
-    EXPIRED: "EXPIRED"
+    EXPIRED: "EXPIRED",
+    ENDED: "ENDED",
 }
 
 export {

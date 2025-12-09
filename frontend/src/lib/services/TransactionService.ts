@@ -12,3 +12,14 @@ export const purchaseItem = async (itemId: string) => {
         throw error;
     }
 }
+
+export const getTransactionStatus = async (itemId: string) => {
+    try {
+        const response = await transactionsAPI.get(`/transaction/status/${itemId}`);
+
+        return response.data;
+    } catch (error) {
+        console.error("Get transaction status error:", error);
+        throw error;
+    }
+}

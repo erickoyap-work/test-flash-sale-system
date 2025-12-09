@@ -10,7 +10,13 @@ const ProtectedRoute = () => {
 
   useEffect(() => {
     if (!loginStatus || !accessToken) {
-      toast.error("Please log in to access this page");
+      const isLoggingOut = sessionStorage.getItem('isLoggingOut');
+    
+      if (!isLoggingOut) {
+        toast.error("Please log in to access this page");
+      }
+
+      sessionStorage.removeItem('isLoggingOut');
       navigate("/");
     }
   }, [loginStatus, accessToken, navigate]);

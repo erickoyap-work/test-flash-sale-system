@@ -1,5 +1,5 @@
 import { HiOutlineUser } from "react-icons/hi2";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -8,16 +8,15 @@ import { clearAuth } from "../lib/reducers/authSlice";
 import type { RootState } from "../store";
 
 const Header = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   
   const { loginStatus } = useSelector((state: RootState) => state.auth);
   const [showLogout, setShowLogout] = useState(false);
 
   const handleLogout = () => {
+    sessionStorage.setItem('isLoggingOut', 'true');
     dispatch(clearAuth());
     setShowLogout(false);
-    navigate("/");
     toast.success("You have logged out successfully");
   };
 
