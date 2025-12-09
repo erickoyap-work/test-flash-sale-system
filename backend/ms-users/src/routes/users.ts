@@ -6,9 +6,9 @@ const createUserRoutes = (context) => {
 
     const userService = new UserService(context);
 
-    app.post('/user', validateUserInput, async (req, res) => {
+    app.post('/login', validateUserInput, async (req, res) => {
         try {
-            const result = await userService.requestUser(req.body);
+            const result = await userService.login(req.body);
             res.status(200).json(result);
         } catch (error) {
             console.error('Error fetching user:', error);

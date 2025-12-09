@@ -21,7 +21,7 @@ class UserService {
     async _generateAccessToken(user: any): Promise<UserResponse> {
         // Generate JWT from email and createdAt
         const payload: JwtPayload = {
-            userId: user.id,
+            userId: user.userId,
             email: user.email,
             createdAt: user.createdAt
         };
@@ -38,7 +38,7 @@ class UserService {
         return this._authRepository.refreshAccessToken(refreshToken);
     }
 
-    async requestUser(req: UserRequest): Promise<UserResponse> {
+    async login(req: UserRequest): Promise<UserResponse> {
         this._dataRepository.setCollection(COLLECTION_USERS);
 
         // Logic to request user
@@ -51,6 +51,7 @@ class UserService {
         if (!user) {
             user = await this._dataRepository.create({
                 email,
+                userId: crypto.randomUUID(),
                 createdAt: new Date(),
             });
         }
