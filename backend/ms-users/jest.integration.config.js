@@ -3,13 +3,8 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests/integration'],
   testMatch: ['**/*.spec.ts'],
-  
-  // Global setup and teardown
-  globalSetup: '<rootDir>/tests/integration/global-setup.ts',
-  globalTeardown: '<rootDir>/tests/integration/global-teardown.ts',
-  
-  // Setup files that run before each test file
-  setupFilesAfterEnv: ['<rootDir>/tests/integration/integration-config.ts'],
+
+  setupFiles: ['<rootDir>/tests/integration/jest.setup.ts'],
   
   collectCoverageFrom: [
     'src/**/*.ts',
