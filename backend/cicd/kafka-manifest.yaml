@@ -45,7 +45,8 @@ spec:
     spec:
       restartPolicy: Always
       containers:
-        - env:
+        - name: kafka-k8s
+          env:
             - name: CLUSTER_ID
               value: MkU3OEVBNTcwNTJENDM2Qk
             - name: KAFKA_ADVERTISED_LISTENERS
@@ -72,25 +73,19 @@ spec:
               value: broker,controller
           image: apache/kafka:latest
           livenessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - kafka-broker-api-versions --bootstrap-server localhost:29092
-            failureThreshold: 15
-            initialDelaySeconds: 30
-            periodSeconds: 5
-            timeoutSeconds: 10
-          name: kafka-k8s
+            tcpSocket:                   
+              port: 29092
+            failureThreshold: 5           
+            initialDelaySeconds: 60       
+            periodSeconds: 10
+            timeoutSeconds: 5
           readinessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - kafka-broker-api-versions --bootstrap-server localhost:29092
-            initialDelaySeconds: 20
-            periodSeconds: 5
-            timeoutSeconds: 10
+            tcpSocket:                   
+              port: 29092
+            initialDelaySeconds: 45       
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           ports:
             - containerPort: 29092
               name: broker
@@ -103,8 +98,8 @@ spec:
               memory: "512Mi"
               cpu: "250m"
             limits:
-              memory: "1Gi"
-              cpu: "500m"
+              memory: "2Gi"
+              cpu: "1000m"
           volumeMounts:
             - mountPath: /var/lib/kafka/data 
               name: kafka-k8s-data
