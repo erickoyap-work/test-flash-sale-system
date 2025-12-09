@@ -40,6 +40,22 @@ db.createUser({
 
 print("✓ Created 'users' database and user");
 
+// Create users_test database
+use users_test;
+db.createCollection('users');
+db.createCollection('token_used');
+
+// Create app user for users_test database
+db.createUser({
+  user: "$APP_USER",
+  pwd: "$APP_PASSWORD",
+  roles: [
+    { role: "readWrite", db: "users_test" }
+  ]
+});
+
+print("✓ Created 'users_test' database and user");
+
 // Create transactions database
 use transactions;
 db.createCollection('transactions');
@@ -59,6 +75,26 @@ db.createUser({
 });
 
 print("✓ Created 'transactions' database and user");
+
+// Create transactions_test database
+use transactions_test;
+db.createCollection('transactions');
+
+db.transactions.createIndex(
+    { transactionId: 1 }, 
+    { unique: true }
+);
+
+// Create app user for transactions_test database
+db.createUser({
+  user: "$APP_USER",
+  pwd: "$APP_PASSWORD",
+  roles: [
+    { role: "readWrite", db: "transactions_test" }
+  ]
+});
+
+print("✓ Created 'transactions_test' database and user");
 
 // List all databases
 print("\nExisting databases:");

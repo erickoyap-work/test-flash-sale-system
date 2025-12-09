@@ -10,6 +10,13 @@ kubectl exec -it deployment/kafka-k8s -- \
   --topic CREATE-TRANSACTIONS \
   --partitions 3 --replication-factor 1
 
+kubectl exec -it deployment/kafka-k8s -- \
+  /opt/kafka/bin/kafka-topics.sh \
+  --bootstrap-server localhost:29092 \
+  --create --if-not-exists \
+  --topic CREATE-TRANSACTIONS-TEST \
+  --partitions 3 --replication-factor 1
+
 echo "✅ Topic created! Listing all topics:"
 kubectl exec -it deployment/kafka-k8s -- \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list
