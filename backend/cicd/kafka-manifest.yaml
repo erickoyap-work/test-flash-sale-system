@@ -43,6 +43,7 @@ spec:
       labels:
         io.kompose.service: kafka-k8s
     spec:
+      restartPolicy: Always
       containers:
         - env:
             - name: CLUSTER_ID
@@ -75,12 +76,21 @@ spec:
               command:
                 - sh
                 - -c
-                - kafka-broker-api-versions --bootstrap-server localhost:29092  # ✅ Fixed command
+                - kafka-broker-api-versions --bootstrap-server localhost:29092
             failureThreshold: 15
             initialDelaySeconds: 30
             periodSeconds: 5
             timeoutSeconds: 10
           name: kafka-k8s
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - kafka-broker-api-versions --bootstrap-server localhost:29092
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 10
           ports:
             - containerPort: 29092
               name: broker
@@ -98,7 +108,6 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/kafka/data 
               name: kafka-k8s-data
-      restartPolicy: Always
       volumes:
         - name: kafka-k8s-data
           persistentVolumeClaim:
