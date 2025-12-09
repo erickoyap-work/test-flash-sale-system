@@ -3,10 +3,12 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
+import type { RootState } from "../store";
 import { Button, Dropdown } from "../components";
 import { TransactionStatus, FlashSaleItemStatus } from "../enum";
 import Shimmering from "../components/Shimmering";
 import { loadFlashSaleItem } from "../lib/services/FlashSaleService";
+import { purchaseItem } from "../lib/services/TransactionService";
 import { formatTime } from "../lib/utils/common";
 import {
   setFlashSaleProduct,
@@ -15,7 +17,6 @@ import {
   setLoading,
   setError,
 } from "../lib/reducers/productSlice";
-import type { RootState } from "../store";
 
 const FlashSaleProduct = () => {
   const dispatch = useDispatch();
@@ -60,12 +61,17 @@ const FlashSaleProduct = () => {
     }
   }, [timeLeft, dispatch]);
 
-  const handleBuy = () => {
+  const handleBuy = async () => {
     if (purchaseStatus === TransactionStatus.PENDING || purchaseStatus === TransactionStatus.SUCCESS) {
       toast.error("You have already ordered this product");
     } else {
-      toast.success("Order is being processed!");
-      dispatch(setPurchaseStatus(TransactionStatus.PENDING));
+      try {
+        await purchaseItem(flashSaleProduct!.id);
+        toast.success("Order is being processed!");
+        dispatch(setPurchaseStatus(TransactionStatus.PENDING));
+      } catch (error) {
+        toast.error("An error occurred while processing your order.");
+      }
     }
   };
 

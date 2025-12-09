@@ -18,7 +18,6 @@ const Login = () => {
   // Redirect if already logged in
   useEffect(() => {
     if (loginStatus && accessToken) {
-      toast.success("You are already logged in");
       navigate("/flash-sale");
     }
   }, [loginStatus, accessToken, navigate]);
