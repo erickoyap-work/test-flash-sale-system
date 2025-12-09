@@ -111,7 +111,7 @@ const FlashSaleProduct = () => {
       switch (status) {
         case TransactionStatus.NONE:
           if (timeLeft <= 0) {
-            return "This offer has ended.";
+            return "Flash Sale has ended.";
           }
           return "BUY 1 NOW!";
         case TransactionStatus.PENDING:
@@ -122,7 +122,7 @@ const FlashSaleProduct = () => {
           return "BUY 1 NOW!";
       }
     } else if (flashSaleItemStatus === FlashSaleItemStatus.EXPIRED) {
-      return "This offer has ended.";
+      return "Flash Sale has ended.";
     } else {
       return "Flash Sale has not started yet.";
     }
