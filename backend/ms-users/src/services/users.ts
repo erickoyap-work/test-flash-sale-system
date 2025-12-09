@@ -49,11 +49,24 @@ class UserService {
 
         // Create user if doesn't exist
         if (!user) {
-            user = await this._dataRepository.create({
+            const userId = crypto.randomUUID();
+            const newUser = {
                 email,
-                userId: crypto.randomUUID(),
+                userId,
                 createdAt: new Date(),
-            });
+            };
+
+            try {
+                user = await this._dataRepository.create(newUser);
+            } catch (error: any) {
+                // Handle duplicate key error (race condition)
+                if (error.code === 11000) {
+                    // Another request created the user, fetch it
+                    user = await this._dataRepository.findOne({ email });
+                } else {
+                    throw error;
+                }
+            }
         }
 
         return this._generateAccessToken(user);

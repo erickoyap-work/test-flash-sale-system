@@ -29,6 +29,14 @@ export class MongoDbRepository<T extends Document> implements IMongoRepository<T
         this._db = this._client.db();
     }
 
+    getClient(): MongoClient {
+        return this._client;
+    }
+
+    getDb(): Db {
+        return this._db;
+    }
+
     async findById(id: string): Promise<T | null> {
         return await this._collection.findOne({ _id: id } as Filter<T>) as T | null;
     }

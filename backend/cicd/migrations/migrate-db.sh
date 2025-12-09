@@ -29,6 +29,12 @@ use users;
 db.createCollection('users');
 db.createCollection('token_used');
 
+// add unique index on email field
+db.users.createIndex(
+    { email: 1 }, 
+    { unique: true }
+);
+
 // Create app user for users database
 db.createUser({
   user: "$APP_USER",
@@ -38,12 +44,19 @@ db.createUser({
   ]
 });
 
+
 print("✓ Created 'users' database and user");
 
 // Create users_test database
 use users_test;
 db.createCollection('users');
 db.createCollection('token_used');
+
+// add unique index on email field
+db.users.createIndex(
+    { email: 1 }, 
+    { unique: true }
+);
 
 // Create app user for users_test database
 db.createUser({
