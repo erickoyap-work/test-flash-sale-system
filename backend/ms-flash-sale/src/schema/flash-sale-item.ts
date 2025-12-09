@@ -25,7 +25,6 @@ export type FlashSaleItemPurchaseStatusRequest = {
 
 export type FlashSaleItemPurchaseStatusResponse = {
     item: FlashSaleItem;
-    userId: string;
     purchaseStatus: PurchaseStatus;
 }
 

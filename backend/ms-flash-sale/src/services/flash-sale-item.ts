@@ -20,10 +20,16 @@ class FlashSaleItemService {
     async getPurchaseStatus(itemId: string, userId: string): Promise<PurchaseStatus> {
         // Logic to get purchase status from cache
         const cacheKey = 
-            `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
+            `${FLASH_SALE_ITEM_CACHE_KEY}${itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${userId}`;
 
         const purchaseStatus = await this._cacheRepository.get(cacheKey);
-        return purchaseStatus || PurchaseStatus.NONE;
+
+        if (purchaseStatus){
+            const parseStatus = JSON.parse(purchaseStatus);
+            return parseStatus.status;
+        }
+
+        return PurchaseStatus.NONE;
     }
 
     async getItem(itemId: string): Promise<FlashSaleItem> {
@@ -50,7 +56,6 @@ class FlashSaleItemService {
 
         return {
             item,
-            userId,
             purchaseStatus,
         };
     }

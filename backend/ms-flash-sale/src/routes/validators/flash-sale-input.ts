@@ -1,9 +1,8 @@
-import { body, validationResult, checkExact } from 'express-validator';
+import { param, validationResult, checkExact } from 'express-validator';
 
 export const validateFlashSaleInput = [
-    body('userId').notEmpty().withMessage('userId is required'),
-    body('itemId').notEmpty().withMessage('itemId is required'),
-    checkExact([], { locations: ['body'] }),
+    param('itemId').notEmpty().withMessage('itemId is required'),
+    checkExact([param('itemId')], { locations: ['params'] }), 
 
     (req, res, next) => {
         const errors = validationResult(req);

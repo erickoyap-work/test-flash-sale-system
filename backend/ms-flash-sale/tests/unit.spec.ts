@@ -79,7 +79,7 @@ describe('Unit Tests', () => {
                 const payload = { itemId: 'item-3', userId: 'user-3' };
 
                 mockRedis.get.mock.mockImplementation((key: string) => {
-                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}_${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
+                    if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}:${PURCHASE_STATUS_USER_CACHE_KEY}${payload.userId}`)) {
                         return Promise.resolve(fixtureRedis.userExistPurchaseSuccess);
                     }
                     else if (key.match(`${FLASH_SALE_ITEM_CACHE_KEY}${payload.itemId}`)) {
