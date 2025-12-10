@@ -129,7 +129,9 @@ const FlashSaleProduct = () => {
   };
 
   const handleTimerText = () => {
-    if (timeLeft <= 0) {
+    if (flashSaleProduct.quantity <= 0) {
+      return "Sold out!";
+    } else if (timeLeft <= 0) {
       return "Flash Sale has ended.";
     }
     else if (flashSaleItemStatus === FlashSaleItemStatus.UPCOMING) {
@@ -162,7 +164,7 @@ const FlashSaleProduct = () => {
               <div className="absolute top-4 right-4 bg-black/70 px-4 py-2 rounded-lg z-10">
                 <a className="text-white text-sm">
                   {handleTimerText()}
-                  { flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && (
+                  { flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && flashSaleProduct.quantity > 0&& (
                     <span className="text-lg text-orange-400 ml-2">{formatTime(timeLeft)}</span>
                   )}
                 </a>
@@ -234,7 +236,7 @@ const FlashSaleProduct = () => {
                     You have successfully purchased this item.
                     </p>
                   ) : (
-                    flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && (
+                    flashSaleItemStatus !== FlashSaleItemStatus.ENDED && timeLeft > 0 && flashSaleProduct.quantity > 0 && (
                       <p className="text-sm text-gray-600 col-span-1">
                         Only <span className="font-semibold text-red-500">{flashSaleProduct.quantity || 0}</span> left in stock!
                       </p>
