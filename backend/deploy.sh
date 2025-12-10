@@ -1,7 +1,7 @@
 kubectl apply -f cicd/kafka-manifest.yaml
 
 # build the docker images
-docker compose build
+docker compose -f docker-compose.yml build 
 
 # install kompose if not available
 if ! command -v kompose &> /dev/null; then
@@ -33,3 +33,4 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 kubectl patch deployment metrics-server -n kube-system --type=json \
   -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
 
+kubectl get pods

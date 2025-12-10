@@ -19,7 +19,7 @@ services:
       retries: 5
       start_period: 10s
 
-  # kafka:
+  # kafka: # MOVED TO kafka-manifest.yaml
   #   image: apache/kafka:latest
   #   container_name: kafka
   #   ports:
@@ -194,6 +194,20 @@ services:
     networks:
       - flash-sale-network
     restart: always
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "node"]  # Check if process is running
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+        reservations:
+          cpus: '0.2'
+          memory: 512M
 
 networks:
   flash-sale-network:

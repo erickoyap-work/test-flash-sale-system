@@ -5,7 +5,6 @@ import { Rate, Trend, Counter } from 'k6/metrics';
 // Custom metrics
 const errorRate = new Rate('errors');
 const getItemDuration = new Trend('get_item_duration');
-const registerItemDuration = new Trend('register_item_duration');
 const authenticatedRequests = new Counter('authenticated_requests');
 const unauthenticatedRequests = new Counter('unauthenticated_requests');
 
@@ -23,7 +22,6 @@ export const options = {
     http_req_failed: ['rate<0.05'],       // Error rate should be below 5%
     errors: ['rate<0.05'],
     get_item_duration: ['p(95)<350'],     // Get item should be very fast (Redis read)
-    register_item_duration: ['p(95)<500'], // Register item (Redis write)
   },
 };
 
@@ -54,26 +52,6 @@ function loginUser(email) {
   }
   
   return null;
-}
-
-// Generate flash sale item data
-function generateFlashSaleItem() {
-  const now = new Date();
-  const startTime = new Date(now.getTime() + 5 * 60 * 1000); // Start in 5 minutes
-  const endTime = new Date(now.getTime() + 65 * 60 * 1000);  // End in 65 minutes
-
-  return {
-    id: `load-test-item-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-    image: '/headphone.webp',
-    name: `Load Test Headphones ${Math.floor(Math.random() * 1000)}`,
-    description: 'High-quality wireless headphones for load testing',
-    salePrice: 99.99,
-    price: 599.99,
-    quantity: 100,
-    status: 'UPCOMING',
-    timeStart: startTime.toISOString(),
-    timeEnd: endTime.toISOString(),
-  };
 }
 
 // Test scenario 1: Get Flash Sale Item (authenticated)
@@ -121,36 +99,7 @@ export function testGetFlashSaleItem(token) {
   return null;
 }
 
-// Test scenario 2: Register Flash Sale Item (unauthenticated)
-export function testRegisterFlashSaleItem() {
-  const item = generateFlashSaleItem();
-  const payload = JSON.stringify(item);
-
-  const params = {
-    headers: { 'Content-Type': 'application/json' },
-    tags: { name: 'RegisterItem' },
-  };
-
-  const startTime = Date.now();
-  const res = http.post(`${BASE_URL}/flash-sale-item/register`, payload, params);
-  registerItemDuration.add(Date.now() - startTime);
-
-  const success = check(res, {
-    'register: status is 200': (r) => r.status === 200,
-    'register: response contains item id': (r) => r.body.includes(item.id),
-  });
-
-  errorRate.add(!success);
-  unauthenticatedRequests.add(1);
-
-  if (success) {
-    return item;
-  }
-  
-  return null;
-}
-
-// Test scenario 3: Get item without authentication (should fail)
+// Test scenario 2: Get item without authentication (should fail)
 export function testUnauthenticatedAccess() {
   const res = http.get(`${BASE_URL}/flash-sale-item`);
 
@@ -167,13 +116,12 @@ export function testUnauthenticatedAccess() {
 // Main test execution
 export default function () {
   // Scenario distribution:
-  // 80% Authenticated get item (simulates users browsing)
-  // 15% Register new items (simulates admin actions)
+  // 95% Authenticated get item (simulates users browsing)
   // 5% Unauthenticated access attempts
 
   const scenario = Math.random();
 
-  if (scenario < 0.80) {
+  if (scenario < 0.95) {
     // SCENARIO 1: Authenticated user getting flash sale item
     const email = generateUserEmail();
     const token = loginUser(email);
@@ -193,24 +141,8 @@ export default function () {
       errorRate.add(1);
     }
     
-  } else if (scenario < 0.95) {
-    // SCENARIO 2: Register new flash sale item
-    const registeredItem = testRegisterFlashSaleItem();
-    
-    if (registeredItem) {
-      sleep(0.1);
-      
-      // Login and verify the item can be retrieved
-      const email = generateUserEmail();
-      const token = loginUser(email);
-      
-      if (token) {
-        testGetFlashSaleItem(token);
-      }
-    }
-    
   } else {
-    // SCENARIO 3: Unauthenticated access attempt
+    // SCENARIO 2: Unauthenticated access attempt
     testUnauthenticatedAccess();
   }
 
@@ -272,7 +204,6 @@ export function teardown(data) {
   console.log(`Active Item ID: ${data.activeItemId}`);
   console.log('\n📊 Check metrics above for:');
   console.log('  - authenticated_requests: Requests with valid JWT');
-  console.log('  - unauthenticated_requests: Public endpoints + unauthorized attempts');
+  console.log('  - unauthenticated_requests: Unauthorized access attempts');
   console.log('  - get_item_duration: Read performance (should be very fast - Redis)');
-  console.log('  - register_item_duration: Write performance');
 }

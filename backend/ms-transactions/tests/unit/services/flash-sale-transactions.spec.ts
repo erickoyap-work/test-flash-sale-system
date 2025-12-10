@@ -267,19 +267,22 @@ describe('FlashSaleTransactionService', () => {
       expect(failedCacheCall).toBeDefined();
     });
 
-    it('should throw InsufficientStockError if stock is insufficient', async () => {
-        mockDataRepo.findOne
-            .mockResolvedValueOnce(null)
-            .mockResolvedValueOnce(null);
-        
-        mockCacheRepo.get.mockResolvedValue(JSON.stringify(mockItem));
+    it('should return false if stock is insufficient', async () => {
+        mockDataRepo.findOne.mockResolvedValue(null);
         mockCacheRepo.eval.mockResolvedValue(null);
+        mockCacheRepo.get.mockResolvedValue(JSON.stringify(mockItem));
+        mockCacheRepo.set.mockResolvedValue('OK');
+        mockDataRepo.create.mockResolvedValue(undefined);
 
-        await expect(service.processTransactionMessage(mockPayload))
-            .rejects
-            .toThrow(InsufficientStockError);
+        const result = await service.processTransactionMessage(mockPayload);
 
+        expect(result).toBe(false);
         expect(mockDataRepo.commitTransaction).not.toHaveBeenCalled();
+        expect(mockCacheRepo.set).toHaveBeenCalled();
+        const failedCacheCall = mockCacheRepo.set.mock.calls.find(call => 
+          call[1].includes(PurchaseStatus.FAILED)
+        );
+        expect(failedCacheCall).toBeDefined();
     });
 
     it('should rollback stock on database error', async () => {
@@ -363,12 +366,12 @@ describe('FlashSaleTransactionService', () => {
       );
     });
 
-    it('should throw InsufficientStockError if stock is insufficient', async () => {
+    it('should return null if stock is insufficient', async () => {
       mockCacheRepo.eval.mockResolvedValue(null);
 
-      await expect(service._deductStockAtomic('item-1', 10))
-        .rejects
-        .toThrow(InsufficientStockError);
+      const result = await service._deductStockAtomic('item-1', 10);
+
+      expect(result).toBeNull();
     });
   });
 

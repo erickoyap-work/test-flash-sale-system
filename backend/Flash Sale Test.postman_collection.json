@@ -1,0 +1,377 @@
+{
+	"info": {
+		"_postman_id": "b9819b91-1fd3-424a-bee6-8eff57536816",
+		"name": "Flash Sale Test",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "3554941"
+	},
+	"item": [
+		{
+			"name": "ms-flash-sale",
+			"item": [
+				{
+					"name": "flash-sale-item",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{ms-flash-sale-url}}/flash-sale-item",
+							"host": [
+								"{{ms-flash-sale-url}}"
+							],
+							"path": [
+								"flash-sale-item"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "flash-sale-item-register",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"flash-item-003\",\n  \"name\": \"EarFun S1 Kids Wired Headphones - 3\",\n  \"description\": \"\",\n  \"salePrice\": 199.99,\n  \"price\": 999.99,\n  \"quantity\": 12,\n  \"status\": \"UPCOMING\",\n  \"image\": \"/headphone4.webp\",\n  \"timeStart\": \"2025-12-07T09:40:00.000Z\",\n  \"timeEnd\": \"2025-12-11T10:00:00.000Z\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ms-flash-sale-url}}/flash-sale-item/register",
+							"host": [
+								"{{ms-flash-sale-url}}"
+							],
+							"path": [
+								"flash-sale-item",
+								"register"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "UPCOMING",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id\": \"flash-item-003\",\n  \"name\": \"EarFun S1 Kids Wired Headphones - 3\",\n  \"description\": \"\",\n  \"salePrice\": 199.99,\n  \"price\": 999.99,\n  \"quantity\": 12,\n  \"status\": \"UPCOMING\",\n  \"image\": \"/headphone4.webp\",\n  \"timeStart\": \"2025-12-07T09:40:00.000Z\",\n  \"timeEnd\": \"2025-12-11T10:00:00.000Z\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ms-flash-sale-url}}/flash-sale-item/register",
+									"host": [
+										"{{ms-flash-sale-url}}"
+									],
+									"path": [
+										"flash-sale-item",
+										"register"
+									]
+								}
+							},
+							"_postman_previewlanguage": null,
+							"header": null,
+							"cookie": [],
+							"body": null
+						},
+						{
+							"name": "ACTIVE",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id\": \"flash-item-003\",\n  \"name\": \"EarFun S1 Kids Wired Headphones - 3\",\n  \"description\": \"\",\n  \"salePrice\": 199.99,\n  \"price\": 999.99,\n  \"quantity\": 12,\n  \"status\": \"ACTIVE\",\n  \"image\": \"/headphone4.webp\",\n  \"timeStart\": \"2025-12-09T09:40:00.000Z\",\n  \"timeEnd\": \"2025-12-11T10:00:00.000Z\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ms-flash-sale-url}}/flash-sale-item/register",
+									"host": [
+										"{{ms-flash-sale-url}}"
+									],
+									"path": [
+										"flash-sale-item",
+										"register"
+									]
+								}
+							},
+							"_postman_previewlanguage": null,
+							"header": null,
+							"cookie": [],
+							"body": null
+						},
+						{
+							"name": "ENDED",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id\": \"flash-item-003\",\n  \"name\": \"EarFun S1 Kids Wired Headphones - 3\",\n  \"description\": \"\",\n  \"salePrice\": 199.99,\n  \"price\": 999.99,\n  \"quantity\": 12,\n  \"status\": \"ENDED\",\n  \"image\": \"/headphone4.webp\",\n  \"timeStart\": \"2025-12-07T09:40:00.000Z\",\n  \"timeEnd\": \"2025-12-11T10:00:00.000Z\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ms-flash-sale-url}}/flash-sale-item/register",
+									"host": [
+										"{{ms-flash-sale-url}}"
+									],
+									"path": [
+										"flash-sale-item",
+										"register"
+									]
+								}
+							},
+							"_postman_previewlanguage": null,
+							"header": null,
+							"cookie": [],
+							"body": null
+						},
+						{
+							"name": "ACTIVE-EXPIRED",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"id\": \"flash-item-003\",\n  \"name\": \"EarFun S1 Kids Wired Headphones - 3\",\n  \"description\": \"\",\n  \"salePrice\": 199.99,\n  \"price\": 999.99,\n  \"quantity\": 12,\n  \"status\": \"ACTIVE\",\n  \"image\": \"/headphone4.webp\",\n  \"timeStart\": \"2025-12-07T09:40:00.000Z\",\n  \"timeEnd\": \"2025-12-08T10:00:00.000Z\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{ms-flash-sale-url}}/flash-sale-item/register",
+									"host": [
+										"{{ms-flash-sale-url}}"
+									],
+									"path": [
+										"flash-sale-item",
+										"register"
+									]
+								}
+							},
+							"_postman_previewlanguage": null,
+							"header": null,
+							"cookie": [],
+							"body": null
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "ms-users",
+			"item": [
+				{
+					"name": "create-get-user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Parse the response body as JSON",
+									"var jsonData = pm.response.json();",
+									"",
+									"// Check if the response was successful (optional, but good practice)",
+									"pm.test(\"Response status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"",
+									"pm.environment.set(\"accessToken\", jsonData.accessToken);",
+									"pm.environment.set(\"refreshToken\", jsonData.refreshToken)",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\":\"a@e.com\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ms-users-url}}/login",
+							"host": [
+								"{{ms-users-url}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "refresh-token",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n     \"refreshToken\": \"{{refreshToken}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ms-users-url}}/token/refresh",
+							"host": [
+								"{{ms-users-url}}"
+							],
+							"path": [
+								"token",
+								"refresh"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "ms-transactions",
+			"item": [
+				{
+					"name": "transaction-create",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"itemId\": \"flash-item-003\",\n    \"qty\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{ms-transactions-url}}/transaction/create",
+							"host": [
+								"{{ms-transactions-url}}"
+							],
+							"path": [
+								"transaction",
+								"create"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "transaction-status",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{ms-transactions-url}}/transaction/status/flash-item-003",
+							"host": [
+								"{{ms-transactions-url}}"
+							],
+							"path": [
+								"transaction",
+								"status",
+								"flash-item-003"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}

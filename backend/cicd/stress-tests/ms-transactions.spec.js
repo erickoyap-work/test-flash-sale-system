@@ -230,7 +230,7 @@ export default function () {
 
 // Setup function - runs once before test
 export function setup() {
-  console.log('=== MS-TRANSACTIONS LOAD TEST STARTING ===');
+  console.log('=== MS-TRANSACTIONS STRESS TEST STARTING ===');
   console.log(`Target: ${BASE_URL}`);
   console.log(`Users Service: ${USERS_URL}`);
   console.log(`Test Item ID: ${TEST_ITEM_ID}`);
@@ -254,7 +254,7 @@ export function setup() {
 
 // Teardown function - runs once after test
 export function teardown(data) {
-  console.log('\n=== MS-TRANSACTIONS LOAD TEST COMPLETE ===');
+  console.log('\n=== MS-TRANSACTIONS STRESS TEST COMPLETE ===');
   console.log(`Base URL: ${data.baseUrl}`);
   console.log(`Test Item ID: ${data.testItemId}`);
   console.log('\n📊 Check metrics above for:');

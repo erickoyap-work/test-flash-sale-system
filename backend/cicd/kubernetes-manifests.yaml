@@ -434,6 +434,23 @@ spec:
             - name: SERVICE_MODE
               value: worker
           image: ms-transactions:latest
+          livenessProbe:
+            exec:
+              command:
+                - pgrep
+                - -f
+                - node
+            failureThreshold: 3
+            initialDelaySeconds: 40
+            periodSeconds: 30
+            timeoutSeconds: 10
           name: worker-transactions
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2147483648"
+            requests:
+              cpu: 200m
+              memory: "536870912"
       restartPolicy: Always
 

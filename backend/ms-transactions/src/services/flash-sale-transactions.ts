@@ -238,13 +238,19 @@ export class FlashSaleTransactionService {
             return itemData.quantity
         `;
 
-        const result = await this._cacheRepository.eval(luaScript, 1, itemKey, qty);
-        
-        if (result === null) {
-            throw new InsufficientStockError();
+       try {
+            const result = await this._cacheRepository.eval(luaScript, 1, itemKey, qty);
+            
+            if (result === null) {
+                console.log('Insufficient stock - itemId:', itemId, 'requested:', qty);
+                return null;
+            }
+            
+            return result;
+        } catch (error) {
+            console.error('Redis error in _deductStockAtomic:', error);
+            return null;
         }
-        
-        return result;
     }
 
     async _restoreStockAtomic(itemId: string, qty: number): Promise<void> {
