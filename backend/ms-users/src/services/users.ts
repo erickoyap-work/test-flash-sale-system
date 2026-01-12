@@ -1,3 +1,4 @@
+import { ObjectId } from "bson";
 import { COLLECTION_USERS } from "../const/users";
 import { AuthRepository, DataRepository } from "../repositories";
 import { JwtPayload } from "../repositories/auth";
@@ -49,7 +50,7 @@ class UserService {
 
         // Create user if doesn't exist
         if (!user) {
-            const userId = crypto.randomUUID();
+            const userId = new ObjectId().toString();
             const newUser = {
                 email,
                 userId,
