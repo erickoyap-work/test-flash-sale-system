@@ -42,7 +42,7 @@ cat > /tmp/flash-sale-item.json <<EOF
   "description": "Premium wireless headphones for load testing",
   "salePrice": 99.99,
   "price": 599.99,
-  "quantity": 100,
+  "quantity": 5000,
   "status": "ACTIVE",
   "timeStart": "$(date -u -v-10M +%Y-%m-%dT%H:%M:%S.000Z)",
   "timeEnd": "$(date -u -v+50M +%Y-%m-%dT%H:%M:%S.000Z)"
@@ -60,7 +60,7 @@ rm /tmp/flash-sale-item.json
 if [ "$HTTP_STATUS" = "200" ]; then
   echo "✓ Flash sale item registered (HTTP $HTTP_STATUS)"
   echo "  - Item ID: flash-item-001"
-  echo "  - Stock: 100 items"
+  echo "  - Stock: 5000 items"
   echo "  - Status: ACTIVE"
 else
   echo "✗ Failed to register flash sale item (HTTP $HTTP_STATUS)"
@@ -91,7 +91,7 @@ for DEPLOY in $DEPLOYMENTS; do
     kubectl scale deployment "$DEPLOY" --replicas=1
   fi
 done
-echo "✓ All ms- deployments scaled to 1 replica"
+# echo "✓ All ms- deployments scaled to 1 replica"
 
 echo ""
 echo "=========================================="
