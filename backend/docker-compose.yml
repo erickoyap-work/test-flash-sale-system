@@ -13,7 +13,7 @@ services:
       - flash-sale-network
     restart: always
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -71,6 +71,10 @@ services:
       context: ./ms-flash-sale
       dockerfile: Dockerfile
     image: ms-flash-sale:latest
+    labels:
+      kompose.image-pull-policy: "Never"
+      kompose.service.type: "NodePort"
+      kompose.service.nodeport.port: "30000"
     pull_policy: always
     container_name: ms-flash-sale
     ports:
@@ -101,6 +105,10 @@ services:
       context: ./ms-users
       dockerfile: Dockerfile
     image: ms-users:latest
+    labels:
+      kompose.image-pull-policy: "Never"
+      kompose.service.type: "NodePort"
+      kompose.service.nodeport.port: "30001"
     pull_policy: always
     container_name: ms-users
     ports:
@@ -122,17 +130,21 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.5'
+          cpus: '0.75'
           memory: 512M
         reservations:
-          cpus: '0.1'
-          memory: 128M
+          cpus: '0.25'
+          memory: 256M
 
   ms-transactions:
     build:
       context: ./ms-transactions
       dockerfile: Dockerfile
     image: ms-transactions:latest
+    labels:
+      kompose.image-pull-policy: "Never"
+      kompose.service.type: "NodePort"
+      kompose.service.nodeport.port: "30002"
     pull_policy: always
     container_name: ms-transactions
     ports:
@@ -161,17 +173,19 @@ services:
     deploy:
       resources:
         limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
           cpus: '0.5'
           memory: 512M
-        reservations:
-          cpus: '0.1'
-          memory: 128M
 
   worker-transactions:  
     build:
       context: ./ms-transactions
       dockerfile: Dockerfile
     image: ms-transactions:latest
+    labels:
+      kompose.image-pull-policy: "Never"
     pull_policy: always
     container_name: worker-transactions
     environment:
@@ -203,10 +217,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1.0'
-          memory: 2G
+          cpus: '0.75'
+          memory: 512M
         reservations:
-          cpus: '0.2'
+          cpus: '0.5'
           memory: 512M
 
 networks:

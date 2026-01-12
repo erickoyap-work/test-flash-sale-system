@@ -1,7 +1,7 @@
 echo "Starting port-forwarding to Kubernetes services..."
+kill -9 $(lsof -t -i:3000)
 kill -9 $(lsof -t -i:3001)
 kill -9 $(lsof -t -i:3002)
-kill -9 $(lsof -t -i:3000)
 kill -9 $(lsof -t -i:6379)
 kill -9 $(lsof -t -i:27017)
 kill -9 $(lsof -t -i:30092)

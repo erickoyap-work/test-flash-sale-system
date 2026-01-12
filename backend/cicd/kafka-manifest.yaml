@@ -67,6 +67,9 @@ spec:
               value: /tmp/kraft-combined-logs
             - name: KAFKA_NODE_ID
               value: "1"
+            # Default partition configuration for new topics
+            - name: KAFKA_NUM_PARTITIONS
+              value: "2"
             - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
               value: "1"
             - name: KAFKA_PROCESS_ROLES
