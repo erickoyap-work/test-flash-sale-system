@@ -22,6 +22,9 @@ kind: Service
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30000"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-flash-sale
@@ -29,10 +32,12 @@ metadata:
 spec:
   ports:
     - name: "3000"
+      nodePort: 30000
       port: 3000
       targetPort: 3000
   selector:
     io.kompose.service: ms-flash-sale
+  type: NodePort
 
 ---
 apiVersion: v1
@@ -40,6 +45,9 @@ kind: Service
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30002"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-transactions
@@ -47,10 +55,12 @@ metadata:
 spec:
   ports:
     - name: "3002"
+      nodePort: 30002
       port: 3002
       targetPort: 3002
   selector:
     io.kompose.service: ms-transactions
+  type: NodePort
 
 ---
 apiVersion: v1
@@ -58,6 +68,9 @@ kind: Service
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30001"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-users
@@ -65,10 +78,12 @@ metadata:
 spec:
   ports:
     - name: "3001"
+      nodePort: 30001
       port: 3001
       targetPort: 3001
   selector:
     io.kompose.service: ms-users
+  type: NodePort
 
 ---
 apiVersion: v1
@@ -123,7 +138,9 @@ spec:
           livenessProbe:
             exec:
               command:
-                - echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+                - mongosh
+                - --eval
+                - db.adminCommand('ping')
             failureThreshold: 5
             initialDelaySeconds: 10
             periodSeconds: 10
@@ -161,6 +178,9 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30000"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-flash-sale
@@ -174,6 +194,9 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.image-pull-policy: Never
+        kompose.service.nodeport.port: "30000"
+        kompose.service.type: NodePort
         kompose.version: 1.37.0 (HEAD)
       labels:
         io.kompose.service: ms-flash-sale
@@ -191,6 +214,7 @@ spec:
             - name: REDIS_PORT
               value: "6379"
           image: ms-flash-sale:latest
+          imagePullPolicy: Never
           name: ms-flash-sale
           ports:
             - containerPort: 3000
@@ -210,6 +234,9 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30002"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-transactions
@@ -223,6 +250,9 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.image-pull-policy: Never
+        kompose.service.nodeport.port: "30002"
+        kompose.service.type: NodePort
         kompose.version: 1.37.0 (HEAD)
       labels:
         io.kompose.service: ms-transactions
@@ -254,17 +284,18 @@ spec:
             - name: SERVICE_MODE
               value: ms
           image: ms-transactions:latest
+          imagePullPolicy: Never
           name: ms-transactions
           ports:
             - containerPort: 3002
               protocol: TCP
           resources:
             limits:
+              cpu: "2"
+              memory: "1073741824"
+            requests:
               cpu: 500m
               memory: "536870912"
-            requests:
-              cpu: 100m
-              memory: "134217728"
       restartPolicy: Always
 
 ---
@@ -273,6 +304,9 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
+    kompose.service.nodeport.port: "30001"
+    kompose.service.type: NodePort
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: ms-users
@@ -286,6 +320,9 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.image-pull-policy: Never
+        kompose.service.nodeport.port: "30001"
+        kompose.service.type: NodePort
         kompose.version: 1.37.0 (HEAD)
       labels:
         io.kompose.service: ms-users
@@ -307,17 +344,18 @@ spec:
             - name: PORT
               value: "3001"
           image: ms-users:latest
+          imagePullPolicy: Never
           name: ms-users
           ports:
             - containerPort: 3001
               protocol: TCP
           resources:
             limits:
-              cpu: 500m
+              cpu: 750m
               memory: "536870912"
             requests:
-              cpu: 100m
-              memory: "134217728"
+              cpu: 250m
+              memory: "268435456"
       restartPolicy: Always
 
 ---
@@ -392,6 +430,7 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+    kompose.image-pull-policy: Never
     kompose.version: 1.37.0 (HEAD)
   labels:
     io.kompose.service: worker-transactions
@@ -405,6 +444,7 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.yml -o cicd/kubernetes-manifests.yaml
+        kompose.image-pull-policy: Never
         kompose.version: 1.37.0 (HEAD)
       labels:
         io.kompose.service: worker-transactions
@@ -434,6 +474,7 @@ spec:
             - name: SERVICE_MODE
               value: worker
           image: ms-transactions:latest
+          imagePullPolicy: Never
           livenessProbe:
             exec:
               command:
@@ -447,10 +488,10 @@ spec:
           name: worker-transactions
           resources:
             limits:
-              cpu: "1"
-              memory: "2147483648"
+              cpu: 750m
+              memory: "536870912"
             requests:
-              cpu: 200m
+              cpu: 500m
               memory: "536870912"
       restartPolicy: Always
 

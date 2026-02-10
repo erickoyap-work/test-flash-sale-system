@@ -64,6 +64,12 @@ class FlashSaleItemService {
             expiry
         )
 
+        await this._cacheRepository.set(
+            `${item.id}:stock`,
+            item.quantity.toString(),
+            expiry
+        )
+
         return item.id;
     }
 
@@ -78,7 +84,14 @@ class FlashSaleItemService {
                 `${FLASH_SALE_ITEM_CACHE_KEY}${parsedItem.id}`
             );
 
-            return JSON.parse(trackedCachedItem);
+            const currentStock = await this._cacheRepository.get(`${parsedItem.id}:stock`);
+
+            const returnedItem = JSON.parse(trackedCachedItem);
+
+            return {
+                ...returnedItem,
+                quantity: currentStock
+            };
         }
 
         return {} as FlashSaleItem;

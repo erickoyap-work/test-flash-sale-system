@@ -13,11 +13,19 @@ const pendingPurchases = new Counter('pending_purchases');
 // Test configuration
 export const options = {
   stages: [
-    { duration: '30s', target: 50 },   // Ramp up to 50 users
-    { duration: '1m', target: 100 },   // Ramp up to 100 users
-    { duration: '2m', target: 100 },   // Stay at 100 users
-    { duration: '1m', target: 200 },   // Spike to 200 users (test race conditions)
-    { duration: '30s', target: 0 },    // Ramp down
+    // PHASE 1: Warm up
+    // { duration: '30s', target: 100 },
+    
+    // // PHASE 2: Normal load
+    // { duration: '1m', target: 500 },
+    
+    // // PHASE 3: Flash sale spike! 🔥
+    { duration: '10s', target: 2000 },  // Sudden spike
+    { duration: '110s', target: 2000 },   // Sustain peak
+    
+    // // PHASE 4: Cool down
+    // { duration: '30s', target: 0 },
+    // { duration: '2m', target: 2000 },   // Ramp up to 2000 users
   ],
   thresholds: {
     http_req_duration: ['p(95)<800'],           // 95% of requests should be below 800ms
@@ -26,6 +34,9 @@ export const options = {
     create_transaction_duration: ['p(95)<1000'], // Transaction creation
     get_status_duration: ['p(95)<300'],         // Status check should be fast
   },
+  http: {
+    keepAlive: true
+  }
 };
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3002';
@@ -208,7 +219,7 @@ export default function () {
         }
         
         pollAttempts++;
-        sleep(0.3); // Wait between polls
+        sleep(0.3); // Random sleep between 0.3-0.6s before next poll
       }
       
       if (finalStatus === 'SUCCESS') {

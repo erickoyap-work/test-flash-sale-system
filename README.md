@@ -335,7 +335,7 @@ npm run dev
 
 - Endpoint: {{ms-flash-sale-url}}/flash-sale-item/register
 - URL: http://localhost:3000/flash-sale-item/register (after proxy is running)
-- Open the **SUCCESS** case to trigger easier
+- Open the **ACTIVE** case to trigger easier
 
 **Test Cases to Validate:**
 
@@ -369,7 +369,7 @@ After starting the proxy (`bash proxy-k8s-local.sh`), access services at:
 | **Redis** | `localhost:6379` | Cache & stock management |
 | **Frontend** | `http://localhost:5173` | User interface |
 
-> **Note:** Proxy must be running for these URLs to work. Start proxy with: `bash proxy
+> **Note:** Proxy must be running for these URLs to work. Start proxy with: `bash proxy-k8s-local.sh`
 
 ---
 ## 🧪 Testing Guide
@@ -418,8 +418,8 @@ cd backend
 # - TEST_MS_TRANSACTIONS
 # - TEST_MS_USERS
 
-# 2. Run load test
-bash load-test.sh
+# 2. Run stress test
+bash stress-test.sh
 
 # 3. Monitor auto-scaling (in another terminal)
 watch kubectl get hpa

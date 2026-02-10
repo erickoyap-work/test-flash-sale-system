@@ -7,6 +7,7 @@ export class KafkaRepository implements IMessageQueueRepository {
     private _consumer?: Consumer;
     private _connectRetries = 0;
     private _maxConnectRetries = 20;
+    private _batchSize = 25;
 
     constructor(config) {
         this._kafka = new Kafka({
@@ -48,6 +49,8 @@ export class KafkaRepository implements IMessageQueueRepository {
         if (!this._consumer) {
             this._consumer = this._kafka.consumer({ 
                 groupId,
+                maxBytesPerPartition: 1048576, // 1MB per partition
+                maxWaitTimeInMs: 100, // Wait max 100ms before processing batch
                 sessionTimeout: 60000,
                 heartbeatInterval: 3000,
                 retry: {
@@ -124,14 +127,36 @@ export class KafkaRepository implements IMessageQueueRepository {
             console.log('✓ Subscribed to topic:', topic);
             
             await consumer.run({
-                eachMessage: async ({ topic, partition, message }) => {
-                    try {
-                        console.log(`📨 Received message from ${topic}[${partition}] offset ${message.offset}`);
-                        await handler({ topic, partition, message });
-                    } catch (error) {
-                        console.error('❌ Error in message handler:', error);
+                eachBatchAutoResolve: false,
+                eachBatch: async ({ batch, resolveOffset, heartbeat }) => {
+                    const promises = [];
+                    
+                    for (let message of batch.messages) {
+                        const payload = {
+                            topic: batch.topic,
+                            partition: batch.partition,
+                            message: message
+                        };
+                        
+                        // Process in parallel (but don't await yet)
+                        promises.push(
+                            handler(payload)
+                                .then(() => resolveOffset(message.offset))
+                                .catch(error => {
+                                    console.error('Error processing message:', error);
+                                    // Don't resolve offset on error - message will be retried
+                                })
+                        );
+
+                        // Heartbeat every {batchSize} messages
+                        if (promises.length % this._batchSize === 0) {
+                            await heartbeat();
+                        }
                     }
-                },
+                    
+                    // Wait for all messages in batch to complete
+                    await Promise.allSettled(promises);
+                }
             });
         } catch (error) {
             console.error('✗ Failed to subscribe to topic:', error);

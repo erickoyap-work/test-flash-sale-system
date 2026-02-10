@@ -1,3 +1,6 @@
+source ./cicd/driver/init-minikube.sh
+
+# Deploy kafka first
 kubectl apply -f cicd/kafka-manifest.yaml
 
 # build the docker images

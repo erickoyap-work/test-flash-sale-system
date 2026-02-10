@@ -87,7 +87,7 @@ db.transactions.createIndex(
 );
 
 db.transactions.createIndex(
-  { userId: 1, itemId: 1 },
+  { userId: 1, itemId: 1, remainingStock: 1 },
   { 
     unique: true,
     partialFilterExpression: { status: "SUCCESS" },
@@ -124,7 +124,7 @@ db.transactions.createIndex(
 );
 
 db.transactions.createIndex(
-  { userId: 1, itemId: 1 },
+  { userId: 1, itemId: 1, remainingStock: 1 },
   { 
     unique: true,
     partialFilterExpression: { status: "SUCCESS" },
